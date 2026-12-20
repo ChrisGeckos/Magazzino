@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magazzino</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1f5fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Magazzino">
+<style>
+:root{--c:#1f5fbf;--bg:#f3f5f8;--txt:#1d2125;--mut:#667085;--warn:#a15c00;--err:#c62828;--ok:#1a7f37}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:72px}
+header{position:sticky;top:0;z-index:5;background:var(--c);color:#fff;padding:12px 16px;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+header a{color:#fff;font-size:13px;font-weight:400}
+main{max-width:920px;margin:0 auto;padding:12px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid #dde;display:flex}
+nav button{flex:1;border:0;background:none;padding:10px 0 14px;font:inherit;font-size:13px;color:var(--mut);cursor:pointer}
+nav button.on{color:var(--c);font-weight:700}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.click{cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:130px}
+input,select,textarea{font:inherit;padding:9px;border:1px solid #c9cfd8;border-radius:8px;width:100%;background:#fff;color:inherit}
+input[type=checkbox]{width:auto}
+.b{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:var(--c);color:#fff;font-weight:600;cursor:pointer}
+.b.s{background:#e6eefb;color:var(--c)}
+.b.d{background:#fdecea;color:var(--err)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#eef1f6;margin:4px 4px 0 0}
+.pill.low{background:#fff1db;color:var(--warn);font-weight:600}
+.pill.in{background:#e3f4e8;color:var(--ok)}
+.mut{color:var(--mut);font-size:13px}
+h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+h3{margin:0 0 8px}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:7px 4px;border-bottom:1px solid #eef;text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:600}
+.n{text-align:right;white-space:nowrap}
+td input{padding:6px;max-width:110px;text-align:right}
+#modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
+#modal .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 16px 24px}
+@media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:14px}}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:20;max-width:90%}
+#toast.err{background:var(--err)}
+#busy{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#fff,transparent);background-size:50% 100%;animation:b 1s linear infinite;display:none;z-index:30}
+@keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
+</style>
+</head>
+<body>
+<header><span>📦 Magazzino</span><a id="linkFoglio" href="#" target="_blank">Apri foglio</a></header>
+<div id="busy"></div>
+<main id="view"><p class="mut">Caricamento…</p></main>
+<nav>
+  <button data-v="magazzino" class="on">📦<br>Magazzino</button>
+  <button data-v="ordini">🚚<br>Ordini</button>
+  <button data-v="listini">🏷️<br>Listini</button>
+  <button data-v="altro">⚙️<br>Altro</button>
+</nav>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+
+<script>
+let D = null;                       // dati dal foglio
+const S = { v: 'magazzino', q: '', cat: '', listino: '', chiusi: false };
+const TIPI = ['Porto via', 'Rientro', 'Venduto', 'Venduto da magazzino', 'Carico', 'Scarico', 'Inventario', 'Correggi in vendita'];
+
+/* ---------- utilità ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const js = v => esc(JSON.stringify(v));   // valore sicuro dentro onclick="…"
+const num = v => { const n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; };
+const eur = n => (n || 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const qf = n => (n || 0).toLocaleString('it-IT');
+const pct = n => isFinite(n) ? Math.round(n).toLocaleString('it-IT') + '%' : '–';
+const art = c => D.articoli.find(a => a.codice === c);
+const nomeArt = a => (a.nome + ' ' + (a.varianti || '')).trim();
+const dataIt = s => s ? String(s).split('-').reverse().join('/') : '';
+const options = (list, sel) => list.map(x => `<option ${x === sel ? 'selected' : ''}>${esc(x)}</option>`).join('');
+const datalist = (id, list) => `<datalist id="${id}">${list.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+const prezzo = (listino, codice) => { const v = (D.prezzi[listino] || {})[codice]; return { prezzo: v == null ? null : v }; };
+const etichetta = a => nomeArt(a) + ' · ' + a.codice;
+const codiceDa = v => { const s = String(v || ''), i = s.lastIndexOf(' · '); return (i >= 0 ? s.slice(i + 3) : s).trim(); };
+const listino = nome => D.listini.find(l => l.nome === nome);
+
+function toast(msg, err) {
+  const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2200);
+}
+// memoria del PIN sul dispositivo (se il browser la blocca, resta solo finché la pagina è aperta)
+const MEM = {};
+const store = {
+  get: k => { try { return localStorage.getItem(k); } catch (e) { return MEM[k] || null; } },
+  set: (k, v) => { MEM[k] = v; try { localStorage.setItem(k, v); } catch (e) {} },
+  del: k => { delete MEM[k]; try { localStorage.removeItem(k); } catch (e) {} }
+};
+// Indirizzo dello script Google (/exec). Non è scritto qui: arriva dal link di invito
+// (…/#api=https://script.google.com/macros/s/…/exec) e resta salvato su questo dispositivo.
+(function () {
+  const m = /[#&]api=([^&]+)/.exec(location.hash);
+  if (m) { store.set('api', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
+})();
+// ogni chiamata passa dallo script con il PIN salvato su questo dispositivo
+async function call(fn, ...args) {
+  const api = store.get('api');
+  if (!api) { mancaApi(); throw new Error('Manca l\'indirizzo dell\'app'); }
+  $('busy').style.display = 'block';
+  try {
+    const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ pin: store.get('pin') || '', fn, args }) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error);
+    return j.data;
+  } catch (e) {
+    const msg = e.message === 'Failed to fetch' ? 'Nessuna connessione con il foglio. Riprova.' : (e.message || String(e));
+    if (/PIN non valido/.test(msg)) { store.del('pin'); login(); }
+    toast(msg, true);
+    throw e;
+  } finally { $('busy').style.display = 'none'; }
+}
+function mancaApi() {
+  $('view').innerHTML = `<div class="card" style="max-width:420px;margin:40px auto"><h3>Collega l'app al foglio</h3>
+    <p class="mut">Apri il link di invito che ti è stato mandato, oppure incolla qui l'indirizzo dello script (finisce con /exec).</p>
+    <input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec">
+    <button class="b" style="width:100%;margin-top:12px" onclick="store.set('api',$('apiUrl').value.trim());login()">Continua</button></div>`;
+}
+function login() {
+  $('linkFoglio').style.display = 'none';
+  $('view').innerHTML = `<div class="card" style="max-width:360px;margin:40px auto">
+    <h3>Accesso</h3><label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+    <button class="b" style="width:100%;margin-top:12px" onclick="entra()">Entra</button>
+    <p class="mut">Il PIN resta salvato su questo dispositivo finché non premi "Esci".</p></div>`;
+  $('pin').onkeydown = e => { if (e.key === 'Enter') entra(); };
+  $('pin').focus();
+}
+async function entra() {
+  store.set('pin', $('pin').value.trim());
+  let u;
+  try { u = await call('accedi'); } catch (e) { return; }   // l'errore è già mostrato
+  S.q = ''; S.cat = '';
+  store.set('utente', u.nome);
+  avvia();
+}
+function esci() { store.del('pin'); store.del('utente'); store.del('dati'); D = null; login(); }
+async function avvia() {
+  // mostro subito gli ultimi dati salvati su questo dispositivo, poi li aggiorno dal foglio
+  try { const c = JSON.parse(store.get('dati') || 'null'); if (c && !D) { D = c; mostra(); } } catch (e) {}
+  D = await call('getDati');
+  store.set('dati', JSON.stringify(D));
+  mostra();
+}
+function mostra() {
+  $('linkFoglio').style.display = '';
+  $('linkFoglio').textContent = (store.get('utente') || '') + ' · Esci';
+  $('linkFoglio').onclick = e => { e.preventDefault(); esci(); };
+  render();
+}
+// chiama il server, aggiorna i dati e ridisegna
+// le risposte "leggere" (es. un movimento) aggiornano solo l'articolo cambiato, senza ricaricare tutto
+function applica(r) {
+  if (r && r.aggiornato) { const a = art(r.aggiornato.codice); if (a) { a.mag = r.aggiornato.mag; a.vend = r.aggiornato.vend; } }
+  else D = r;
+}
+async function salva(fn, args, msg, restaAperto) {
+  applica(await call(fn, ...args));
+  if (!restaAperto) chiudi();
+  render(); if (msg) toast(msg);
+}
+function apri(html) { $('mbox').innerHTML = html; $('modal').style.display = 'flex'; $('mbox').scrollTop = 0; }
+function chiudi() { $('modal').style.display = 'none'; }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') chiudi(); });
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => { S.v = b.dataset.v; render(); window.scrollTo(0, 0); });
+
+// guadagno su un prezzo: ricavo €, ricarico (sul costo) e margine (sul prezzo)
+function guadagno(p, costo) {
+  const g = p - costo;
+  return { g, ric: costo ? g / costo * 100 : NaN, mar: p ? g / p * 100 : NaN };
+}
+
+function render() {
+  const semplice = !!D.semplice;
+  document.querySelector('nav').style.display = semplice ? 'none' : '';
+  document.body.style.paddingBottom = semplice ? '16px' : '';
+  if (semplice) return vSemplice();
+  const dl = $('dlart'); if (dl) dl.remove();
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.v));
+  ({ magazzino: vMagazzino, ordini: vOrdini, listini: vListini, altro: vAltro })[S.v]();
+}
+
+/* ---------- SCHERMATA SEMPLICE (ruolo "Semplice") ---------- */
+function vSemplice() {
+  $('view').innerHTML = `
+    <div class="row">
+      <input class="grow" id="q" placeholder="🔍 Cerca articolo" value="${esc(S.q)}">
+      <select id="cat" style="width:auto"><option value="">Tutte le categorie</option>${options(D.categorie.map(c => c.nome), S.cat)}</select>
+    </div>
+    <div id="lista"></div>`;
+  $('q').oninput = e => { S.q = e.target.value; listaSemplice(); };
+  $('cat').onchange = e => { S.cat = e.target.value; listaSemplice(); };
+  listaSemplice();
+}
+function listaSemplice() {
+  const q = S.q.toLowerCase();
+  const items = D.articoli.filter(a => (!S.cat || a.categoria === S.cat) && (!q || (nomeArt(a) + ' ' + a.codice).toLowerCase().includes(q)));
+  const ordine = D.categorie.map(c => c.nome);
+  const cats = [...new Set(items.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
+  $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `<h2>${esc(c)}</h2>` +
+    items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => { const i = D.articoli.indexOf(a); return `
+    <div class="card">
+      <b>${esc(nomeArt(a))}</b>
+      <div class="grid" style="margin-top:8px;text-align:center">
+        <div class="pill" style="padding:8px">Magazzino<br><b style="font-size:20px">${qf(a.mag)}</b></div>
+        <div class="pill click" style="padding:8px" id="v${i}" onclick="correggi(${i})">In vendita ✏️<br><b style="font-size:20px">${qf(a.vend)}</b></div>
+      </div>
+      <div class="row" style="margin-top:10px;flex-wrap:nowrap">
+        <button class="b s" style="min-width:44px" onclick="passo(${i},-1)">−</button>
+        <input id="q${i}" value="1" inputmode="numeric" style="width:60px;text-align:center">
+        <button class="b s" style="min-width:44px" onclick="passo(${i},1)">+</button>
+        <button class="b grow" onclick="sposta(${i},'Porto via')">Porta in vendita</button>
+        <button class="b s" onclick="sposta(${i},'Rientro')">Rientro</button>
+      </div>
+    </div>`; }).join('')).join('');
+}
+function passo(i, d) { const el = $('q' + i); el.value = Math.max(1, num(el.value) + d); }
+async function sposta(i, tipo) {
+  const a = D.articoli[i], q = num($('q' + i).value);
+  const da = tipo === 'Porto via' ? a.mag : a.vend;
+  if (!(q > 0) || q > da) return toast(tipo === 'Porto via' ? `In magazzino ci sono solo ${qf(a.mag)}` : `In vendita ci sono solo ${qf(a.vend)}`, true);
+  // aggiorno subito lo schermo, poi confermo col foglio; se il foglio rifiuta torno ai numeri giusti
+  const prima = { mag: a.mag, vend: a.vend };
+  if (tipo === 'Porto via') { a.mag -= q; a.vend += q; } else { a.mag += q; a.vend -= q; }
+  listaSemplice();
+  try { applica(await call('movimento', tipo, a.codice, q, '', '')); }
+  catch (e) { Object.assign(a, prima); }
+  listaSemplice();
+  toast(tipo === 'Porto via' ? `${qf(q)} ${nomeArt(a)} portati in vendita` : `${qf(q)} ${nomeArt(a)} rientrati in magazzino`);
+}
+function correggi(i) {
+  const a = D.articoli[i], box = $('v' + i);
+  box.onclick = null;
+  box.innerHTML = `In vendita<br><input id="cv${i}" value="${a.vend}" inputmode="numeric" style="width:70px;text-align:center;margin:4px 0">
+    <br><button class="b" style="padding:6px 10px" onclick="event.stopPropagation();salvaVendita(${i})">Salva</button>
+    <button class="b s" style="padding:6px 10px" onclick="event.stopPropagation();listaSemplice()">Annulla</button>`;
+  $('cv' + i).focus(); $('cv' + i).select();
+}
+async function salvaVendita(i) {
+  const a = D.articoli[i], v = num($('cv' + i).value), prima = a.vend;
+  a.vend = v; listaSemplice();
+  try { applica(await call('movimento', 'Correggi in vendita', a.codice, v, '', '')); }
+  catch (e) { a.vend = prima; }
+  listaSemplice();
+  toast(`In vendita ${nomeArt(a)}: ${qf(v)}`);
+}
+
+/* ---------- MAGAZZINO ---------- */
+function vMagazzino() {
+  $('view').innerHTML = `
+    <div class="row">
+      <input class="grow" id="q" placeholder="🔍 Cerca nome, variante o codice" value="${esc(S.q)}">
+      <select id="cat" style="width:auto"><option value="">Tutte le categorie</option>${options(D.categorie.map(c => c.nome), S.cat)}</select>
+      <button class="b" onclick="formArticolo()">+ Articolo</button>
+    </div>
+    <div id="lista"></div>`;
+  $('q').oninput = e => { S.q = e.target.value; lista(); };
+  $('cat').onchange = e => { S.cat = e.target.value; lista(); };
+  lista();
+}
+function lista() {
+  const q = S.q.toLowerCase();
+  const items = D.articoli.filter(a => (!S.cat || a.categoria === S.cat) && (!q || (nomeArt(a) + ' ' + a.codice).toLowerCase().includes(q)));
+  const ordine = D.categorie.map(c => c.nome);
+  const cats = [...new Set(items.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
+  const base = D.listini[0] ? D.listini[0].nome : '';
+  $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `
+    <h2>${esc(c)}</h2>` + items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => `
+    <div class="card click" onclick="dettaglio(${js(a.codice)})">
+      <div class="row"><b class="grow">${esc(nomeArt(a))}</b><span class="mut">${esc(a.codice)}</span></div>
+      <div>
+        <span class="pill ${a.min && a.mag <= a.min ? 'low' : ''}">Magazzino ${qf(a.mag)}</span>
+        <span class="pill">In vendita ${qf(a.vend)}</span>
+        ${a.arrivo ? `<span class="pill in">In arrivo ${qf(a.arrivo)}</span>` : ''}
+      </div>
+      <div class="mut" style="margin-top:6px">Costo ${a.costo ? eur(a.costo) : '<b style="color:var(--err)">mancante</b>'}${D.listini.map(l => { const p = prezzo(l.nome, a.codice).prezzo; return ` · ${esc(l.nome)} ${p != null ? eur(p) : '–'}`; }).join('')}</div>
+    </div>`).join('')).join('');
+}
+
+function dettaglio(codice) {
+  const a = art(codice);
+  apri(`
+    <div class="row"><h3 class="grow">${esc(nomeArt(a))}</h3><button class="b s" onclick="formArticolo(${js(a.codice)})">Modifica</button></div>
+    <div class="mut">${esc(a.codice)} · ${esc(a.categoria)} · ${esc(a.um)}${a.unita > 1 ? ' × ' + qf(a.unita) : ''}</div>
+    <h2>Quantità</h2>
+    <table>
+      <tr><td>In magazzino</td><td class="n"><b>${qf(a.mag)}</b> ${a.min && a.mag <= a.min ? '<span class="pill low">sotto scorta</span>' : ''}</td></tr>
+      <tr><td>Portati in vendita</td><td class="n">${qf(a.vend)}</td></tr>
+      <tr><td>Totale (magazzino + vendita)</td><td class="n"><b>${qf(a.mag + a.vend)}</b></td></tr>
+      <tr><td>In arrivo da ordini</td><td class="n">${qf(a.arrivo)}</td></tr>
+      <tr><td>Totale con ordini in arrivo</td><td class="n">${qf(a.mag + a.vend + a.arrivo)}</td></tr>
+    </table>
+    <h2>Prezzi e guadagno</h2>
+    <table>
+      <tr><th></th><th class="n">Prezzo</th><th class="n">Ricavo</th><th class="n">Ricarico</th><th class="n">Margine</th></tr>
+      <tr><td>Costo acquisto</td><td class="n">${a.costo ? eur(a.costo) : '–'}</td><td></td><td></td><td></td></tr>
+      ${D.listini.map(l => { const p = prezzo(l.nome, a.codice); if (p.prezzo == null) return `<tr><td>${esc(l.nome)}</td><td class="n mut">non impostato</td><td></td><td></td><td></td></tr>`;
+        const g = guadagno(p.prezzo, a.costo); return `<tr><td>${esc(l.nome)}${p.collegato ? `<div class="mut">= ${esc(l.collegato)}</div>` : ''}</td><td class="n"><b>${eur(p.prezzo)}</b></td><td class="n">${eur(g.g)}</td><td class="n">${pct(g.ric)}</td><td class="n">${pct(g.mar)}</td></tr>`; }).join('')}
+    </table>
+    <p class="mut">Ricarico = ricavo diviso costo. Margine = ricavo diviso prezzo.</p>
+    <h2>Registra movimento</h2>
+    <div class="grid">
+      <div><label>Tipo</label><select id="mt">${options(TIPI, 'Porto via')}</select></div>
+      <div><label id="mql">Quantità</label><input id="mq" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <label>Cliente / note (facoltativo)</label>
+    <div class="grid"><input id="mc" list="dlc" placeholder="Cliente">${datalist('dlc', D.clienti.map(c => c.nome))}<input id="mn" placeholder="Note"></div>
+    <p class="mut" id="mh"></p>
+    <button class="b" style="width:100%" onclick="registra(${js(a.codice)})">Registra</button>
+    <h2>Ultimi movimenti</h2><div id="mov"><button class="b s" onclick="movimenti(${js(a.codice)})">Mostra</button></div>
+  `);
+  const help = {
+    'Porto via': 'Toglie dal magazzino e aggiunge a "in vendita".', 'Rientro': 'Riporta in magazzino quello che non hai venduto.',
+    'Venduto': 'Scala da quanto hai portato in vendita.', 'Venduto da magazzino': 'Scala direttamente dal magazzino.',
+    'Carico': 'Aggiunge al magazzino merce arrivata senza ordine.', 'Scarico': 'Toglie dal magazzino (rotture, uso interno).',
+    'Inventario': 'Scrivi la quantità contata: diventa la nuova giacenza di magazzino.',
+    'Correggi in vendita': 'Scrivi la quantità contata in vendita: sostituisce quella attuale.'
+  };
+  const upd = () => { $('mh').textContent = help[$('mt').value]; $('mql').textContent = /Inventario|Correggi/.test($('mt').value) ? 'Quantità contata' : 'Quantità'; };
+  $('mt').onchange = upd; upd();
+}
+function registra(codice) {
+  salva('movimento', [$('mt').value, codice, num($('mq').value), $('mc').value, $('mn').value], 'Movimento registrato');
+}
+async function movimenti(codice) {
+  const m = await call('getMovimenti', codice);
+  $('mov').innerHTML = !m.length ? '<p class="mut">Nessun movimento.</p>' : `<table>${m.map(x => `
+    <tr><td class="mut">${dataIt(x.data)}</td><td>${esc(x.tipo)}<div class="mut">${esc([x.chi, x.rif, x.note].filter(Boolean).join(' · '))}</div></td><td class="n">${qf(x.qta)}</td></tr>`).join('')}</table>`;
+}
+
+let codiceForm = null;
+function formArticolo(codice) {
+  codiceForm = codice || null;
+  const a = codice ? art(codice) : { codice: '', nome: '', varianti: '', categoria: S.cat, um: 'Pz', unita: 1, costo: '', min: 0, note: '' };
+  apri(`
+    <h3>${codice ? 'Modifica articolo' : 'Nuovo articolo'}</h3>
+    <div class="grid">
+      <div><label>Nome *</label><input id="fNome" value="${esc(a.nome)}"></div>
+      <div><label>Variante</label><input id="fVar" value="${esc(a.varianti)}" placeholder="es. 25w, XL, curva"></div>
+      <div><label>Categoria</label><input id="fCat" list="dlcat" value="${esc(a.categoria)}">${datalist('dlcat', D.categorie.map(c => c.nome))}</div>
+      <div><label>Codice</label><input id="fCod" value="${esc(a.codice)}" ${codice ? 'readonly' : 'placeholder="es. LAM-S25 (vuoto = automatico)"'}></div>
+      <div><label>UM</label><input id="fUm" value="${esc(a.um)}"></div>
+      <div><label>Unità per confezione</label><input id="fUn" inputmode="decimal" value="${esc(a.unita)}"></div>
+      <div><label>Costo acquisto € (cad.)</label><input id="fCosto" inputmode="decimal" value="${esc(a.costo === '' ? '' : Math.round(a.costo * 100) / 100)}"></div>
+      <div><label>Scorta minima</label><input id="fMin" inputmode="decimal" value="${esc(a.min || '')}"></div>
+      ${codice ? '' : '<div><label>Giacenza iniziale</label><input id="fMag" inputmode="decimal" value="0"></div>'}
+    </div>
+    <h2>Prezzi</h2>
+    <p class="mut">Scrivi il prezzo oppure il ricarico %: l'altro si calcola dal costo. Lascia vuoto se l'articolo non è in quel listino.</p>
+    ${D.listini.map((l, i) => { const p = codice ? prezzo(l.nome, codice) : {}; const val = p.prezzo != null && !p.collegato ? p.prezzo : '';
+      return `<div class="grid" style="grid-template-columns:1fr 1fr 1fr;align-items:end">
+        <div><b>${esc(l.nome)}</b>${l.collegato ? `<div class="mut">vuoto = come ${esc(l.collegato)}</div>` : ''}</div>
+        <div><label>Prezzo €</label><input id="fP${i}" inputmode="decimal" value="${esc(val)}" placeholder="${p.collegato && p.prezzo != null ? esc(p.prezzo) : ''}"></div>
+        <div><label>Ricarico %</label><input id="fR${i}" inputmode="decimal"></div></div>`; }).join('')}
+    <label>Note</label><input id="fNote" value="${esc(a.note)}">
+    <div class="row" style="margin-top:14px"><button class="b grow" onclick="salvaArt(${codice ? 'false' : 'true'})">Salva</button><button class="b s" onclick="chiudi()">Annulla</button></div>
+  `);
+  if (!codice) $('fCat').onchange = () => { const c = D.categorie.find(x => x.nome === $('fCat').value); if (c && c.prefisso && !$('fCod').value) { $('fCod').value = c.prefisso + '-'; $('fCod').focus(); } };
+  const r2 = n => Math.round(n * 100) / 100;
+  const daPrezzo = i => { const c = num($('fCosto').value), v = $('fP' + i).value; $('fR' + i).value = c && v !== '' ? Math.round((num(v) / c - 1) * 100) : ''; };
+  const daRic = i => { const c = num($('fCosto').value), v = $('fR' + i).value; if (c && v !== '') $('fP' + i).value = r2(c * (1 + num(v) / 100)); };
+  D.listini.forEach((l, i) => { $('fP' + i).oninput = () => daPrezzo(i); $('fR' + i).oninput = () => daRic(i); daPrezzo(i); });
+  $('fCosto').oninput = () => D.listini.forEach((l, i) => daPrezzo(i));
+}
+function salvaArt(nuovo) {
+  const prezzi = {};
+  D.listini.forEach((l, i) => { const v = $('fP' + i).value.trim(); prezzi[l.nome] = v === '' ? '' : num(v); });
+  const a = {
+    codice: $('fCod').value.trim(), nome: $('fNome').value, varianti: $('fVar').value, categoria: $('fCat').value,
+    um: $('fUm').value, unita: num($('fUn').value), costo: $('fCosto').value.trim() === '' ? '' : ($('fCosto').value === $('fCosto').defaultValue && codiceForm ? art(codiceForm).costo : num($('fCosto').value)),   // costo non toccato: tengo tutti i decimali
+    min: num($('fMin').value), mag: nuovo ? num($('fMag').value) : 0, note: $('fNote').value, prezzi
+  };
+  salva('salvaArticolo', [a, nuovo], 'Articolo salvato');
+}
+
+/* ---------- ORDINI FORNITORI ---------- */
+function vOrdini() {
+  const ord = D.ordini.filter(o => S.chiusi || (o.stato !== 'Completato' && o.stato !== 'Annullato'));
+  $('view').innerHTML = `
+    <div class="row">
+      <button class="b" onclick="formOrdine()">+ Nuovo ordine</button>
+      <label class="grow" style="margin:0"><input type="checkbox" ${S.chiusi ? 'checked' : ''} onchange="S.chiusi=this.checked;render()"> Mostra anche chiusi</label>
+    </div>
+    <h2>${S.chiusi ? 'Tutti gli ordini' : 'Ordini in arrivo'}</h2>
+    ${!ord.length ? '<p class="mut">Nessun ordine.</p>' : ord.map(o => {
+      const tot = o.righe.reduce((s, r) => s + r.ordinata * ((art(r.codice) || {}).costo || 0), 0);
+      const ric = o.righe.reduce((s, r) => s + Math.min(r.ricevuta, r.ordinata), 0), ordQ = o.righe.reduce((s, r) => s + r.ordinata, 0);
+      return `<div class="card click" onclick="dettOrdine(${js(o.numero)})">
+        <div class="row"><b class="grow">${esc(o.numero)} · ${esc(o.fornitore)}</b><span class="pill ${o.stato === 'Parziale' ? 'low' : o.stato === 'In arrivo' ? 'in' : ''}">${esc(o.stato)}</span></div>
+        <div class="mut">Ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''} · ${o.righe.length} articoli · ${eur(tot)}</div>
+        <div class="mut">${o.righe.length ? `Ricevuti ${qf(ric)} su ${qf(ordQ)}` : '<b style="color:var(--warn)">Nessun articolo: aprilo per aggiungerli</b>'}</div>
+      </div>`;
+    }).join('')}`;
+}
+function dettOrdine(n) {
+  const o = D.ordini.find(x => x.numero === n);
+  const aperto = o.stato !== 'Completato' && o.stato !== 'Annullato';
+  const nessunoRicevuto = o.righe.every(r => !r.ricevuta);
+  apri(`
+    <h3>${esc(o.numero)} · ${esc(o.fornitore)}</h3>
+    <div class="mut">${esc(o.stato)} · ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''}${o.note ? ' · ' + esc(o.note) : ''}</div>
+    ${o.righe.length ? `<table style="margin-top:10px">
+      <tr><th>Articolo</th><th class="n">Ordinati</th><th class="n">Ricevuti</th>${aperto ? '<th class="n">Arrivati ora</th>' : ''}</tr>
+      ${o.righe.map((r, i) => { const a = art(r.codice); return `
+        <tr><td>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div></td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
+        ${aperto ? `<td class="n"><input id="rq${i}" inputmode="decimal" value="${Math.max(0, r.ordinata - r.ricevuta)}"></td>` : ''}</tr>`; }).join('')}
+    </table>` : '<p class="mut">Questo ordine non ha ancora articoli.</p>'}
+    ${aperto && o.righe.length ? `
+      <p class="mut">Correggi le quantità se è arrivata solo una parte: il resto rimane "in arrivo".</p>
+      <button class="b" style="width:100%" onclick="ricevi(${js(o.numero)}, ${o.righe.length})">Registra arrivo in magazzino</button>` : ''}
+    ${aperto ? `
+      <h2>Aggiungi articoli all'ordine</h2>
+      <div id="oRighe"></div>
+      <div class="row"><button class="b s" onclick="rigaOrdine()">+ Riga</button><button class="b s grow" onclick="aggiungiRighe(${js(o.numero)})">Salva articoli aggiunti</button></div>
+      <p class="mut" id="oTot"></p>
+      <h2>Stato dell'ordine</h2>
+      <div class="row"><select id="oStato" class="grow">${options(D.stati.filter(x => x !== 'Completato' && x !== 'Annullato'), o.stato)}</select><button class="b s" onclick="statoOrdine(${js(o.numero)}, $('oStato').value)">Cambia stato</button></div>
+      <div class="row" style="margin-top:10px">
+        ${!nessunoRicevuto ? `<button class="b s grow" onclick="statoOrdine(${js(o.numero)},'Completato')">Chiudi (il resto non arriverà)</button>` : ''}
+        ${nessunoRicevuto ? `<button class="b d grow" onclick="statoOrdine(${js(o.numero)},'Annullato')">Annulla ordine</button>` : ''}
+      </div>` : ''}
+  `);
+  if (aperto) rigaOrdine();
+}
+function ricevi(n, righe) {
+  const ric = [];
+  for (let i = 0; i < righe; i++) ric.push({ riga: i, qta: num($('rq' + i).value) });
+  salva('riceviOrdine', [n, ric], 'Arrivo registrato');
+}
+function aggiungiRighe(n) { salva('aggiungiRigheOrdine', [n, righeForm()], 'Articoli aggiunti all\'ordine'); }
+function statoOrdine(n, stato) { salva('cambiaStatoOrdine', [n, stato], 'Ordine ' + stato.toLowerCase()); }
+
+function formOrdine() {
+  apri(`
+    <h3>Nuovo ordine fornitore</h3>
+    <div class="grid">
+      <div><label>Fornitore</label><input id="oFor" list="dlfo">${datalist('dlfo', D.fornitori)}</div>
+      <div><label>Arrivo previsto</label><input id="oPrev" type="date"></div>
+    </div>
+    <label>Note</label><input id="oNote">
+    <h2>Articoli</h2>
+    <div id="oRighe"></div>
+    <div class="row"><button class="b s" onclick="rigaOrdine()">+ Riga</button><button class="b s" onclick="sottoScorta()">+ Articoli sotto scorta</button></div>
+    <p class="mut" id="oTot"></p>
+    <div class="row"><button class="b grow" onclick="salvaOrdine()">Crea ordine</button><button class="b s" onclick="chiudi()">Annulla</button></div>
+  `);
+  rigaOrdine();
+}
+function sottoScorta() {
+  const gia = righeForm().map(r => r.codice);
+  D.articoli.filter(a => a.min && a.mag + a.vend + a.arrivo <= a.min && !gia.includes(a.codice)).forEach(a => rigaOrdine(a.codice));
+}
+function rigaOrdine(codice) {
+  const d = document.createElement('div');
+  d.className = 'grid'; d.style.cssText = 'grid-template-columns:3fr 1fr;margin-bottom:6px';
+  const a0 = codice ? art(codice) : null;
+  d.innerHTML = `<input class="oA" list="dlart" placeholder="🔍 Scrivi nome, variante o codice" value="${a0 ? esc(etichetta(a0)) : ''}"><input class="oQ" inputmode="decimal" placeholder="Qtà">`;
+  if (!$('dlart')) document.body.insertAdjacentHTML('beforeend', datalist('dlart', D.articoli.slice().sort((x, y) => nomeArt(x).localeCompare(nomeArt(y), 'it')).map(etichetta)));
+  $('oRighe').appendChild(d);
+  d.querySelector('.oA').oninput = d.querySelector('.oQ').oninput = totOrdine;
+  totOrdine();
+}
+function righeForm() {
+  return [...document.querySelectorAll('#oRighe > div')].map(d => ({ codice: codiceDa(d.querySelector('.oA').value), qta: num(d.querySelector('.oQ').value) }))
+    .filter(r => r.codice);
+}
+function totOrdine() {
+  const sbagliati = righeForm().filter(r => !art(r.codice)).map(r => r.codice);
+  $('oTot').innerHTML = 'Valore al costo: ' + eur(righeForm().reduce((s, r) => s + r.qta * ((art(r.codice) || {}).costo || 0), 0)) +
+    (sbagliati.length ? ` · <b style="color:var(--err)">articolo non trovato: ${esc(sbagliati.join(', '))}</b>` : '');
+}
+function salvaOrdine() {
+  salva('creaOrdine', [{ fornitore: $('oFor').value, prevista: $('oPrev').value, note: $('oNote').value, righe: righeForm() }], 'Ordine creato');
+}
+
+/* ---------- LISTINI ---------- */
+function vListini() {
+  if (!listino(S.listino)) S.listino = D.listini[0] ? D.listini[0].nome : '';
+  const l = listino(S.listino);
+  if (!l) { $('view').innerHTML = '<p class="mut">Nessun listino. Creane uno in Altro.</p>'; return; }
+  const clienti = D.clienti.filter(c => c.listino === l.nome).map(c => c.nome);
+  const ordine = D.categorie.map(c => c.nome);
+  const cats = [...new Set(D.articoli.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
+  $('view').innerHTML = `
+    <select id="lst">${options(D.listini.map(x => x.nome), l.nome)}</select>
+    <p class="mut">${clienti.length ? 'Usato da: ' + esc(clienti.join(', ')) + '. ' : ''}${l.collegato ? `I prezzi vuoti seguono il listino ${esc(l.collegato)}. ` : ''}Tocca un prezzo per cambiarlo; svuotalo per togliere l'articolo da questo listino.</p>
+    ${cats.map(c => `<h2>${esc(c)}</h2><div class="card"><table>
+      <tr><th>Articolo</th><th class="n">Costo</th><th class="n">Prezzo</th><th class="n">Ricavo</th><th class="n">Ricarico</th></tr>
+      ${D.articoli.filter(a => (a.categoria || 'Senza categoria') === c).map(a => {
+        const p = prezzo(l.nome, a.codice), g = p.prezzo != null ? guadagno(p.prezzo, a.costo) : null;
+        return `<tr><td>${esc(nomeArt(a))}<div class="mut">${esc(a.codice)}</div></td><td class="n mut">${a.costo ? eur(a.costo) : '–'}</td>
+          <td class="n"><input inputmode="decimal" value="${p.prezzo != null && !p.collegato ? p.prezzo : ''}" placeholder="${p.collegato && p.prezzo != null ? p.prezzo : ''}" onchange="cambiaPrezzo(${js(a.codice)}, this.value)"></td>
+          <td class="n">${g ? eur(g.g) : ''}</td><td class="n">${g && a.costo ? pct(g.ric) : ''}</td></tr>`; }).join('')}
+    </table></div>`).join('')}`;
+  $('lst').onchange = e => { S.listino = e.target.value; render(); };
+}
+function cambiaPrezzo(codice, val) {
+  salva('salvaPrezzo', [S.listino, codice, val.trim() === '' ? '' : num(val)], 'Prezzo salvato', true);
+}
+
+/* ---------- ALTRO: clienti, listini, categorie ---------- */
+function vAltro() {
+  const nomiListini = D.listini.map(l => l.nome);
+  $('view').innerHTML = `
+    <h2>Clienti</h2>
+    <div class="card">
+      ${D.clienti.map(c => `<div class="row" style="padding:4px 0"><span class="grow">${esc(c.nome)}</span><span class="mut">listino ${esc(c.listino || '–')}</span></div>`).join('') || '<p class="mut">Nessun cliente.</p>'}
+      <div class="grid" style="margin-top:8px"><input id="cNome" placeholder="Nome cliente"><select id="cList">${options(nomiListini)}</select></div>
+      <button class="b s" style="margin-top:8px" onclick="salva('salvaCliente',[{nome:$('cNome').value,listino:$('cList').value}],'Cliente salvato')">Salva cliente</button>
+      <p class="mut">Se il nome esiste già, il cliente viene aggiornato. Per prezzi su misura crea un listino col suo nome.</p>
+    </div>
+    <h2>Listini</h2>
+    <div class="card">
+      ${D.listini.map(l => `<div class="row" style="padding:4px 0"><span class="grow">${esc(l.nome)}</span><span class="mut">${Object.keys(D.prezzi[l.nome] || {}).length} prezzi</span></div>`).join('')}
+      <div class="row" style="margin-top:8px"><input class="grow" id="lNome" placeholder="Nome nuovo listino"><button class="b s" onclick="salva('creaListino',[$('lNome').value],'Listino creato')">Crea listino</button></div>
+      <p class="mut">Si crea il foglio Prezzi_&lt;nome&gt; vuoto: poi metti i prezzi dalla scheda Listini.</p>
+    </div>
+    <h2>Categorie e prefissi dei codici</h2>
+    <div class="card">
+      ${D.categorie.map(c => `<span class="pill">${esc(c.nome)} · ${esc(c.prefisso)}</span>`).join('')}
+      <div class="grid" style="grid-template-columns:2fr 1fr auto;margin-top:8px"><input id="nCat" placeholder="Categoria"><input id="nPref" placeholder="Prefisso (es. LAM)" maxlength="4"><button class="b s" onclick="salva('aggiungiCategoria',[$('nCat').value,$('nPref').value],'Categoria salvata')">Salva</button></div>
+    </div>
+    <p class="mut">Tutti i dati sono nel <a href="${esc(D.urlFoglio)}" target="_blank">foglio Google</a>: puoi modificarli anche da lì.</p>`;
+}
+
+if (!store.get('api')) mancaApi(); else if (store.get('pin')) avvia(); else login();
+// funziona anche come app installata: la schermata si apre subito anche senza rete
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
