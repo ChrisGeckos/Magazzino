@@ -273,7 +273,7 @@ function listaListino() {
   $('lista').innerHTML = !items.length ? '<p class="mut">Nessun prodotto in questo listino.</p>' : cats.map(c => `<h2 class="catR">${esc(c)}</h2>` +
     items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => `
     <div class="card row" style="flex-wrap:nowrap">
-      <div class="grow"><b>${esc(nomeArt(a))}</b><div class="mut">${esc(a.codice)}</div></div>
+      <div class="grow"><b>${esc(nomeArt(a))}</b></div>
       <b style="font-size:18px;white-space:nowrap">${eur(pr[a.codice])}</b>
     </div>`).join('')).join('');
 }
@@ -576,10 +576,15 @@ function vListini() {
   if (!listino(S.listino)) S.listino = D.listini[0] ? D.listini[0].nome : '';
   const l = listino(S.listino);
   if (!l) { $('view').innerHTML = '<p class="mut">Nessun listino. Creane uno in Altro.</p>'; return; }
+  const vista = store.get('vistaListini') || 'estesa';
+  const tasti = `<div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
+      <button class="b grow ${vista === 'estesa' ? '' : 's'}" onclick="store.set('vistaListini','estesa');render()">📋 Estesa</button>
+      <button class="b grow ${vista === 'semplice' ? '' : 's'}" onclick="store.set('vistaListini','semplice');render()">🏷️ Semplificata</button></div>`;
+  if (vista === 'semplice') return listiniSemplici(tasti);
   const clienti = D.clienti.filter(c => c.listino === l.nome).map(c => c.nome);
   const ordine = D.categorie.map(c => c.nome);
   const cats = [...new Set(D.articoli.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
-  $('view').innerHTML = `
+  $('view').innerHTML = tasti + `
     <select id="lst">${options(D.listini.map(x => x.nome), l.nome)}</select>
     <p class="mut">${clienti.length ? 'Usato da: ' + esc(clienti.join(', ')) + '. ' : ''}${l.collegato ? `I prezzi vuoti seguono il listino ${esc(l.collegato)}. ` : ''}Tocca un prezzo per cambiarlo; svuotalo per togliere l'articolo da questo listino.</p>
     ${cats.map(c => `<h2>${esc(c)}</h2><div class="card"><table>
@@ -591,6 +596,24 @@ function vListini() {
           <td class="n">${g ? eur(g.g) : ''}</td><td class="n">${g && a.costo ? pct(g.ric) : ''}</td></tr>`; }).join('')}
     </table></div>`).join('')}`;
   $('lst').onchange = e => { S.listino = e.target.value; render(); };
+}
+// stessa resa della scheda listini dell'app semplificata: pulsanti listino, cerca, categorie del listino, nome e prezzo
+function listiniSemplici(tasti) {
+  S.sl = S.listino;
+  const pr = D.prezzi[S.sl] || {}, usate = new Set(D.articoli.filter(a => pr[a.codice] != null).map(a => a.categoria));
+  const cats = D.categorie.map(c => c.nome).filter(c => usate.has(c));
+  if (S.cat && !cats.includes(S.cat)) S.cat = '';
+  $('view').innerHTML = tasti + `<div class="lis">${D.listini.map(l => { const n = Object.keys(D.prezzi[l.nome] || {}).length;
+      return `<button class="${l.nome === S.sl ? 'on' : ''}" onclick="S.listino=${js(l.nome)};render()">${l.nome === S.sl ? '✓ ' : ''}${esc(l.nome)}<small>${n} prodotti</small></button>`; }).join('')}</div>
+    <div class="row">
+      <div class="cerca grow"><input id="q" placeholder="🔍 Cerca articolo" value="${esc(S.q)}"><button class="x" id="qx" aria-label="Cancella" style="${S.q ? '' : 'display:none'}">✕</button></div>
+      <select id="cat" style="width:auto"><option value="">Tutte le categorie</option>${options(cats, S.cat)}</select>
+    </div>
+    <div id="lista"></div>`;
+  $('q').oninput = e => { S.q = e.target.value; $('qx').style.display = S.q ? '' : 'none'; listaListino(); };
+  $('qx').onclick = () => { S.q = ''; $('q').value = ''; $('qx').style.display = 'none'; listaListino(); $('q').focus(); };
+  $('cat').onchange = e => { S.cat = e.target.value; listaListino(); };
+  listaListino();
 }
 function cambiaPrezzo(codice, val) {
   salva('salvaPrezzo', [S.listino, codice, val.trim() === '' ? '' : num(val)], 'Prezzo salvato', true);
