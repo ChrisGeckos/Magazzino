@@ -11,32 +11,36 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Magazzino">
 <style>
-:root{--c:#1f5fbf;--bg:#f3f5f8;--txt:#1d2125;--mut:#667085;--warn:#a15c00;--err:#c62828;--ok:#1a7f37}
+:root{--c:#1f5fbf;--bg:#f3f5f8;--txt:#1d2125;--mut:#667085;--warn:#a15c00;--err:#c62828;--ok:#1a7f37;
+  --card:#fff;--soft:#eef2f8;--soft2:#e6eefb;--bord:#c9cfd8;--line:#e3e8f0;--zero:#d32f2f;--basso:#e67e00;--zerobg:#fdecea;--bassobg:#fff1db;color-scheme:light}
+html.dark{--c:#4a8bf0;--bg:#0f141b;--txt:#e6e9ef;--mut:#98a2b3;--warn:#f5a524;--err:#ff6b6b;--ok:#4cc38a;
+  --card:#1a212b;--soft:#243041;--soft2:#22324d;--bord:#3a4658;--line:#2a3442;--zero:#ff6b6b;--basso:#f5a524;--zerobg:#3a1d20;--bassobg:#3a2c12;color-scheme:dark}
+html.dark header{background:#16335f}
 *{box-sizing:border-box}
 body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:72px}
 header{position:sticky;top:0;z-index:5;background:var(--c);color:#fff;padding:12px 16px;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 header a{color:#fff;font-size:13px;font-weight:400}
 main{max-width:920px;margin:0 auto;padding:12px}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:#fff;border-top:1px solid #dde;display:flex}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex}
 nav button{flex:1;border:0;background:none;padding:10px 0 14px;font:inherit;font-size:13px;color:var(--mut);cursor:pointer}
 nav button.on{color:var(--c);font-weight:700}
-.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.07)}
+.card{background:var(--card);border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.07)}
 .click{cursor:pointer}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1;min-width:130px}
-input,select,textarea{font:inherit;padding:9px;border:1px solid #c9cfd8;border-radius:8px;width:100%;background:#fff;color:inherit}
+input,select,textarea{font:inherit;padding:9px;border:1px solid var(--bord);border-radius:8px;width:100%;background:var(--card);color:inherit}
 input[type=checkbox]{width:auto}
 .b{font:inherit;border:0;border-radius:8px;padding:10px 14px;background:var(--c);color:#fff;font-weight:600;cursor:pointer}
-.b.s{background:#e6eefb;color:var(--c)}
-.b.d{background:#fdecea;color:var(--err)}
-.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#eef1f6;margin:4px 4px 0 0}
-.pill.low{background:#fff1db;color:var(--warn);font-weight:600}
+.b.s{background:var(--soft2);color:var(--c)}
+.b.d{background:var(--zerobg);color:var(--err)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:var(--soft);margin:4px 4px 0 0}
+.pill.low{background:var(--bassobg);color:var(--warn);font-weight:600}
 .pill.in{background:#e3f4e8;color:var(--ok)}
 .mut{color:var(--mut);font-size:13px}
 h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-h2.catR{color:#d32f2f}
+h2.catR{color:var(--zero)}
 .lis{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;margin-bottom:12px}
-.lis button{font:inherit;font-weight:700;font-size:16px;padding:12px 6px;border-radius:10px;border:2px solid #c9d6ee;background:#fff;color:var(--c);cursor:pointer}
+.lis button{font:inherit;font-weight:700;font-size:16px;padding:12px 6px;border-radius:10px;border:2px solid var(--bord);background:var(--card);color:var(--c);cursor:pointer}
 .lis button small{display:block;font-size:12px;font-weight:400;color:var(--mut);margin-top:2px}
 .lis button.on{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 2px 6px rgba(31,95,191,.35)}
 .lis button.on small{color:#dfe8fb}
@@ -44,10 +48,17 @@ h2.catR{color:#d32f2f}
 .art.on{box-shadow:0 0 0 2px var(--c)}
 .riga{display:flex;align-items:center;gap:8px;cursor:pointer}
 .riga .mut{font-size:12px}
-.num{cursor:pointer;border:1px solid #d5ddea;min-width:62px;text-align:center;background:#eef2f8;border-radius:8px;padding:4px 2px;line-height:1.1}
+.num{cursor:pointer;border:1px solid var(--bord);min-width:62px;text-align:center;background:var(--soft);border-radius:8px;padding:4px 2px;line-height:1.1}
 .num small{display:block;font-size:10px;color:var(--mut)}
 .num b{font-size:18px}
-.az{margin-top:10px;border-top:1px solid #e3e8f0;padding-top:10px;display:grid;gap:8px}
+.foto{width:48px;height:48px;flex:0 0 48px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--soft);border:1px solid var(--line)}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.num.zero{background:var(--zerobg);border-color:var(--zero)}.num.zero b{color:var(--zero)}
+.num.basso{background:var(--bassobg);border-color:var(--basso)}.num.basso b{color:var(--basso)}
+.pill.zero{background:var(--zerobg);color:var(--zero);font-weight:600}
+.coda{background:#ffc107;color:#1d2125;border-radius:99px;padding:2px 8px;font-size:12px;font-weight:700;cursor:pointer}
+.tema{background:none;border:0;font-size:18px;cursor:pointer;padding:0 4px;line-height:1}
+.az{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}
 .qta{display:grid;grid-template-columns:48px 1fr 48px;gap:6px}
 .qta input{text-align:center;font-size:18px}
 .due{display:grid;grid-template-columns:1fr 1fr;gap:6px}
@@ -58,7 +69,7 @@ header{position:sticky}
 @keyframes gira{to{transform:rotate(360deg)}}
 .cerca{position:relative}
 .cerca input{padding-right:38px}
-.cerca .x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:#e3e8f0;color:#444;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer}
+.cerca .x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:var(--line);color:var(--txt);border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer}
 .azr{display:grid;grid-template-columns:42px 52px 42px 1fr 1fr;gap:6px;align-items:stretch}
 .azr .b{padding:0 6px;height:44px;font-size:15px;white-space:nowrap}
 .azr input{text-align:center;font-size:18px;padding:0;height:44px}
@@ -67,7 +78,7 @@ header{position:sticky}
 body.semp{touch-action:manipulation}
 body.semp input,body.semp select{font-size:16px}
 .pop{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:60px 12px 12px}
-.popc{background:#fff;border-radius:14px;width:100%;max-width:520px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.popc{background:var(--card);border-radius:14px;width:100%;max-width:520px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .poph{background:#f59e0b;color:#1d2125;font-weight:700;padding:12px 14px;font-size:16px}
 .popq{display:grid;grid-template-columns:56px 1fr 56px;gap:8px}
 .popq .b{height:52px;padding:0}
@@ -77,12 +88,12 @@ h3{margin:0 0 8px}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 table{width:100%;border-collapse:collapse}
-td,th{padding:7px 4px;border-bottom:1px solid #eef;text-align:left;vertical-align:middle}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
 th{font-size:12px;color:var(--mut);font-weight:600}
 .n{text-align:right;white-space:nowrap}
 td input{padding:6px;max-width:110px;text-align:right}
 #modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
-#modal .box{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 16px 24px}
+#modal .box{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 16px 24px}
 @media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:14px}}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:20;max-width:90%}
 #toast.err{background:var(--err)}
@@ -91,7 +102,7 @@ td input{padding:6px;max-width:110px;text-align:right}
 </style>
 </head>
 <body>
-<header><span>📦 Magazzino</span><button id="agg" class="ico" title="Aggiorna dal foglio" aria-label="Aggiorna dal foglio" onclick="ricarica()" style="display:none">⟳</button><a id="linkFoglio" href="#" target="_blank">Apri foglio</a></header>
+<header><span>📦 Magazzino</span><button id="agg" class="ico" title="Aggiorna dal foglio" aria-label="Aggiorna dal foglio" onclick="ricarica()" style="display:none">⟳</button><span class="hdx"><span id="coda" class="coda" style="display:none" onclick="svuotaCoda()" title="Movimenti in attesa di rete"></span><button class="tema" id="tema" onclick="cambiaTema()" aria-label="Tema chiaro o scuro">🌙</button><a id="linkFoglio" href="#" target="_blank">Apri foglio</a></span></header>
 <div id="busy"></div>
 <main id="view"><p class="mut">Caricamento…</p></main>
 <nav>
@@ -144,23 +155,86 @@ const store = {
   if (m) { store.set('api', decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname); }
 })();
 // ogni chiamata passa dallo script con il PIN salvato su questo dispositivo
-async function call(fn, ...args) {
+// richiesta(): senza messaggi; se manca la rete l'errore ha .rete = true
+async function richiesta(fn, args, id) {
   const api = store.get('api');
   if (!api) { mancaApi(); throw new Error('Manca l\'indirizzo dell\'app'); }
+  let r, j;
+  try { r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ pin: store.get('pin') || '', fn, args, id }) }); }
+  catch (e) { const x = new Error('Nessuna connessione con il foglio.'); x.rete = true; throw x; }
+  try { j = await r.json(); }
+  catch (e) { const x = new Error('Il foglio non risponde.'); x.rete = true; throw x; }
+  if (!j.ok) throw new Error(j.error);
+  return j.data;
+}
+async function call(fn, ...args) {
   $('busy').style.display = 'block';
-  try {
-    const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ pin: store.get('pin') || '', fn, args }) });
-    const j = await r.json();
-    if (!j.ok) throw new Error(j.error);
-    return j.data;
-  } catch (e) {
-    const msg = e.message === 'Failed to fetch' ? 'Nessuna connessione con il foglio. Riprova.' : (e.message || String(e));
+  try { return await richiesta(fn, args); }
+  catch (e) {
+    const msg = e.message || String(e);
     if (/PIN non valido/.test(msg)) { store.del('pin'); login(); }
-    toast(msg, true);
+    toast(e.rete ? msg + ' Riprova quando c\'è campo.' : msg, true);
     throw e;
   } finally { $('busy').style.display = 'none'; }
 }
+
+/* ---------- USO SENZA RETE ----------
+ * I movimenti (sposta, rientro, correzioni, movimenti dell'app completa) fatti senza connessione
+ * restano in coda su questo telefono e partono da soli appena torna il segnale, nello stesso ordine.
+ * Ogni movimento ha un codice unico: se arriva due volte, il foglio lo registra una volta sola.
+ */
+const EFFETTI = { 'Carico': [1, 0], 'Porto via': [-1, 1], 'Rientro': [1, -1], 'Venduto': [0, -1], 'Venduto da magazzino': [-1, 0], 'Scarico': [-1, 0] };
+function effetto(tipo, codice, q) {
+  const a = art(codice); if (!a) return;
+  if (tipo === 'Inventario') a.mag = q;
+  else if (tipo === 'Correggi in vendita') a.vend = q;
+  else { const e = EFFETTI[tipo]; if (e) { a.mag += e[0] * q; a.vend += e[1] * q; } }
+}
+const nuovoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+function coda() { try { return JSON.parse(store.get('coda') || '[]'); } catch (e) { return []; } }
+function scriviCoda(c) { store.set('coda', JSON.stringify(c)); segnaCoda(); }
+function segnaCoda() { const n = coda().length, b = $('coda'); if (b) { b.style.display = n ? '' : 'none'; b.textContent = '⏳ ' + n; } }
+function salvaDati() { if (D) store.set('dati', JSON.stringify(D)); }
+// giaApplicato: lo schermo è già stato aggiornato da chi chiama (app semplice)
+async function movimentoSicuro(args, giaApplicato) {
+  const id = nuovoId();
+  const accoda = () => {
+    scriviCoda(coda().concat([{ id, fn: 'movimento', args }]));
+    if (!giaApplicato) effetto(args[0], args[1], args[2]);
+    salvaDati();
+    toast('Senza rete: salvato sul telefono, lo invio appena torna il segnale');
+    return 'coda';
+  };
+  if (coda().length) return accoda();          // c'è già qualcosa in attesa: rispetto l'ordine
+  $('busy').style.display = 'block';
+  try { applica(await richiesta('movimento', args, id)); salvaDati(); return 'ok'; }
+  catch (e) {
+    if (e.rete) return accoda();
+    toast(e.message || String(e), true);
+    throw e;
+  } finally { $('busy').style.display = 'none'; }
+}
+let svuotando = false;
+async function svuotaCoda() {
+  if (svuotando || !coda().length || !store.get('pin')) return;
+  svuotando = true;
+  let inviati = 0; const rifiutati = [];
+  try {
+    while (coda().length) {
+      const x = coda()[0];
+      try { await richiesta(x.fn, x.args, x.id); }
+      catch (e) { if (e.rete) break; rifiutati.push(`${x.args[0]} ${(art(x.args[1]) ? nomeArt(art(x.args[1])) : x.args[1])}: ${e.message}`); }
+      scriviCoda(coda().slice(1)); inviati++;
+    }
+  } finally { svuotando = false; }
+  if (!inviati) return;
+  try { D = await richiesta('getDati', []); salvaDati(); render(); } catch (e) {}
+  if (rifiutati.length) toast('Non registrato dal foglio: ' + rifiutati.join(' · '), true);
+  else toast(coda().length ? `Inviati ${inviati} movimenti, altri in attesa` : `Rete tornata: inviati ${inviati} movimenti al foglio`);
+}
+window.addEventListener('online', svuotaCoda);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') svuotaCoda(); });
+setInterval(svuotaCoda, 60 * 1000);
 function mancaApi() {
   $('view').innerHTML = `<div class="card" style="max-width:420px;margin:40px auto"><h3>Collega l'app al foglio</h3>
     <p class="mut">Apri il link di invito che ti è stato mandato, oppure incolla qui l'indirizzo dello script (finisce con /exec).</p>
@@ -188,13 +262,30 @@ function esci() { store.del('pin'); store.del('utente'); store.del('dati'); D = 
 async function avvia() {
   // mostro subito gli ultimi dati salvati su questo dispositivo, poi li aggiorno dal foglio
   try { const c = JSON.parse(store.get('dati') || 'null'); if (c && !D) { D = c; mostra(); } } catch (e) {}
-  D = await call('getDati');
-  store.set('dati', JSON.stringify(D));
+  segnaCoda();
+  if (coda().length) { await svuotaCoda(); if (coda().length) { if (!D) toast('Senza rete', true); return; } if (D) return mostra(); }
+  try { D = await richiesta('getDati', []); }
+  catch (e) {
+    if (e.rete && D) return toast('Senza rete: vedi gli ultimi dati salvati sul telefono');
+    return call('getDati').then(d => { D = d; salvaDati(); mostra(); }).catch(() => {});
+  }
+  salvaDati();
   mostra();
 }
+// tema chiaro / scuro: senza scelta segue il telefono, il tasto 🌙/☀️ lo fissa
+function applicaTema() {
+  const t = store.get('tema'), scuro = t ? t === 'scuro' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', scuro);
+  const b = $('tema'); if (b) b.textContent = scuro ? '☀️' : '🌙';
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = scuro ? '#16335f' : '#1f5fbf';
+}
+function cambiaTema() { store.set('tema', document.documentElement.classList.contains('dark') ? 'chiaro' : 'scuro'); applicaTema(); }
 async function ricarica() {
   const b = $('agg'); b.classList.add('gira');
-  try { D = await call('getDati'); store.set('dati', JSON.stringify(D)); render(); toast('Dati aggiornati dal foglio'); }
+  try {
+    if (coda().length) { await svuotaCoda(); if (coda().length) return toast('Ancora senza rete: ' + coda().length + ' movimenti in attesa', true); }
+    D = await call('getDati'); salvaDati(); render(); toast('Dati aggiornati dal foglio');
+  }
   catch (e) {} finally { b.classList.remove('gira'); }
 }
 function mostra() {
@@ -272,7 +363,7 @@ function listaListino() {
   const cats = [...new Set(items.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
   $('lista').innerHTML = !items.length ? '<p class="mut">Nessun prodotto in questo listino.</p>' : cats.map(c => `<h2 class="catR">${esc(c)}</h2>` +
     items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => `
-    <div class="card row" style="flex-wrap:nowrap">
+    <div class="card row" style="flex-wrap:nowrap">${foto(a)}
       <div class="grow"><b>${esc(nomeArt(a))}</b></div>
       <b style="font-size:18px;white-space:nowrap">${eur(pr[a.codice])}</b>
     </div>`).join('')).join('');
@@ -285,16 +376,32 @@ function listaSemplice() {
   $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `<h2 class="catR">${esc(c)}</h2>` +
     items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => { const i = D.articoli.indexOf(a), aperto = S.aperto === a.codice; return `
     <div class="card art ${aperto ? 'on' : ''}">
-      <div class="riga" onclick="apriArt(${i})">
+      <div class="riga" onclick="apriArt(${i})">${foto(a)}
         <div class="grow"><b>${esc(nomeArt(a))}</b><div class="mut">${esc(a.codice)}</div></div>
-        <div class="num" onclick="event.stopPropagation();modifica(${i},'mag')"><small>Magazzino</small><b>${qf(a.mag)}</b></div>
-        <div class="num" onclick="event.stopPropagation();modifica(${i},'vend')"><small>In vendita</small><b>${qf(a.vend)}</b></div>
+        <div class="num ${livello(a, 'mag')}" onclick="event.stopPropagation();modifica(${i},'mag')"><small>Magazzino</small><b>${qf(a.mag)}</b></div>
+        <div class="num ${livello(a, 'vend')}" onclick="event.stopPropagation();modifica(${i},'vend')"><small>In vendita</small><b>${qf(a.vend)}</b></div>
       </div>
       ${aperto ? `<div class="az" id="p${i}">
         <div class="azr"><button class="b meno" onclick="passo(${i},-1)">−</button><input id="q${i}" value="1" inputmode="numeric"><button class="b piu" onclick="passo(${i},1)">+</button>
           <button class="b" onclick="sposta(${i},'Porto via')">→ Vendita</button><button class="b s" onclick="sposta(${i},'Rientro')">← Rientro</button></div>
       </div>` : ''}
     </div>`; }).join('')).join('');
+}
+// foto prodotti: arrivano dal server come { codice: id file Drive }; senza foto (o se non si carica) mostro un'icona della categoria
+const ICONE = [[/termo|regol/, '🌡️'], [/lamp|luce|uv/, '💡'], [/nebul/, '💧'], [/tappet|cavett|riscald/, '🔥'], [/misur|timer|igro/, '📏'],
+  [/ciotol/, '🥣'], [/tan|rifug|resin/, '🪨'], [/pinz/, '🥢'], [/substr|cocco/, '🌴'], [/integr|calci|vitam/, '💊']];
+function icona(a) { const t = ((a.categoria || '') + ' ' + a.nome).toLowerCase(); const x = ICONE.find(([r]) => r.test(t)); return x ? x[1] : '📦'; }
+function foto(a) {
+  const id = (D.foto || {})[a.codice], ic = icona(a);
+  if (!id) return `<div class="foto">${ic}</div>`;
+  return `<div class="foto"><img loading="lazy" alt="" src="https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w200" onerror="this.parentNode.textContent='${ic}'"></div>`;
+}
+// colori sulle quantità: rosso a zero, arancione alla scorta minima o sotto (solo magazzino)
+function livello(a, campo) {
+  const v = a[campo] || 0;
+  if (v <= 0) return 'zero';
+  if (campo === 'mag' && a.min && v <= a.min) return 'basso';
+  return '';
 }
 function modifica(i, campo) { correggi(i, campo); }
 function apriArt(i) { const c = D.articoli[i].codice; S.aperto = S.aperto === c ? '' : c; listaSemplice(); }
@@ -307,10 +414,11 @@ async function sposta(i, tipo) {
   const prima = { mag: a.mag, vend: a.vend };
   if (tipo === 'Porto via') { a.mag -= q; a.vend += q; } else { a.mag += q; a.vend -= q; }
   listaSemplice();
-  try { applica(await call('movimento', tipo, a.codice, q, '', '')); }
+  let esito;
+  try { esito = await movimentoSicuro([tipo, a.codice, q, '', ''], true); }
   catch (e) { Object.assign(a, prima); }
   listaSemplice();
-  toast(tipo === 'Porto via' ? `${qf(q)} ${nomeArt(a)} portati in vendita` : `${qf(q)} ${nomeArt(a)} rientrati in magazzino`);
+  if (esito === 'ok') toast(tipo === 'Porto via' ? `${qf(q)} ${nomeArt(a)} portati in vendita` : `${qf(q)} ${nomeArt(a)} rientrati in magazzino`);
 }
 // correzione in una finestra a parte, ben diversa dai tasti Vendita / Rientro
 function correggi(i, campo) {
@@ -337,10 +445,11 @@ async function salvaCorrezione(i, campo) {
   if (!(v >= 0) || $('cx').value.trim() === '') return toast('Quantità non valida', true);
   chiudiPopup();
   a[campo] = v; listaSemplice();
-  try { applica(await call('movimento', campo === 'mag' ? 'Inventario' : 'Correggi in vendita', a.codice, v, '', '')); }
+  let esito;
+  try { esito = await movimentoSicuro([campo === 'mag' ? 'Inventario' : 'Correggi in vendita', a.codice, v, '', ''], true); }
   catch (e) { a[campo] = prima; }
   listaSemplice();
-  toast(`${campo === 'mag' ? 'Magazzino' : 'In vendita'} ${nomeArt(a)}: ${qf(v)}`);
+  if (esito === 'ok') toast(`${campo === 'mag' ? 'Magazzino' : 'In vendita'} ${nomeArt(a)}: ${qf(v)}`);
 }
 
 /* ---------- MAGAZZINO ---------- */
@@ -364,15 +473,15 @@ function lista() {
   const base = D.listini[0] ? D.listini[0].nome : '';
   $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `
     <h2>${esc(c)}</h2>` + items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => `
-    <div class="card click" onclick="dettaglio(${js(a.codice)})">
+    <div class="card click" onclick="dettaglio(${js(a.codice)})"><div style="display:flex;gap:10px;align-items:flex-start">${foto(a)}<div style="flex:1;min-width:0">
       <div class="row"><b class="grow">${esc(nomeArt(a))}</b><span class="mut">${esc(a.codice)}</span></div>
       <div>
-        <span class="pill ${a.min && a.mag <= a.min ? 'low' : ''}">Magazzino ${qf(a.mag)}</span>
-        <span class="pill">In vendita ${qf(a.vend)}</span>
+        <span class="pill ${livello(a, 'mag') === 'zero' ? 'zero' : livello(a, 'mag') === 'basso' ? 'low' : ''}">Magazzino ${qf(a.mag)}</span>
+        <span class="pill ${livello(a, 'vend')}">In vendita ${qf(a.vend)}</span>
         ${a.arrivo ? `<span class="pill in">In arrivo ${qf(a.arrivo)}</span>` : ''}
       </div>
       <div class="mut" style="margin-top:6px">Costo ${a.costo ? eur(a.costo) : '<b style="color:var(--err)">mancante</b>'}${D.listini.map(l => { const p = prezzo(l.nome, a.codice).prezzo; return ` · ${esc(l.nome)} ${p != null ? eur(p) : '–'}`; }).join('')}</div>
-    </div>`).join('')).join('');
+    </div></div></div>`).join('')).join('');
 }
 
 function dettaglio(codice) {
@@ -417,8 +526,12 @@ function dettaglio(codice) {
   const upd = () => { $('mh').textContent = help[$('mt').value]; $('mql').textContent = /Inventario|Correggi/.test($('mt').value) ? 'Quantità contata' : 'Quantità'; };
   $('mt').onchange = upd; upd();
 }
-function registra(codice) {
-  salva('movimento', [$('mt').value, codice, num($('mq').value), $('mc').value, $('mn').value], 'Movimento registrato');
+async function registra(codice) {
+  let esito;
+  try { esito = await movimentoSicuro([$('mt').value, codice, num($('mq').value), $('mc').value, $('mn').value], false); }
+  catch (e) { return; }   // errore già mostrato, la finestra resta aperta
+  chiudi(); render();
+  if (esito === 'ok') toast('Movimento registrato');
 }
 async function movimenti(codice) {
   const m = await call('getMovimenti', codice);
@@ -644,6 +757,8 @@ function vAltro() {
     <p class="mut">Tutti i dati sono nel <a href="${esc(D.urlFoglio)}" target="_blank">foglio Google</a>: puoi modificarli anche da lì.</p>`;
 }
 
+applicaTema();
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applicaTema); } catch (e) {}
 if (!store.get('api')) mancaApi(); else if (store.get('pin')) avvia(); else login();
 // funziona anche come app installata: la schermata si apre subito anche senza rete
 // aggiornamento automatico: controllo se c'è una versione nuova all'apertura e ogni volta che l'app torna in primo piano;

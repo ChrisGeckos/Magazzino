@@ -1,6 +1,7 @@
 // Tiene in memoria la schermata dell'app (non i dati) così si apre anche con rete debole.
 // Cambia il numero di versione quando aggiorni index.html: le app installate si aggiornano da sole.
-const VERSIONE = 'magazzino-v15';
+const VERSIONE = 'magazzino-v17';
+const FOTO = 'magazzino-foto';   // le foto dei prodotti restano salvate anche quando cambia la versione
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', e => {
@@ -9,10 +10,15 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== VERSIONE).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== VERSIONE && x !== FOTO).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
+  // foto prodotti da Google Drive: copia salvata sul telefono, se manca la scarico
+  if (req.method === 'GET' && url.hostname === 'drive.google.com' && url.pathname === '/thumbnail') {
+    e.respondWith(caches.open(FOTO).then(c => c.match(req).then(s => s || fetch(req).then(r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r; }))));
+    return;
+  }
   if (req.method !== 'GET' || url.origin !== location.origin) return;   // i dati del foglio passano sempre dalla rete
   const pagina = req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname);
   if (pagina) {
