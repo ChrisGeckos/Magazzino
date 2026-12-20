@@ -1,6 +1,6 @@
 // Tiene in memoria la schermata dell'app (non i dati) così si apre subito, anche con rete debole.
 // Cambia il numero di versione quando aggiorni index.html, così i telefoni scaricano la nuova.
-const VERSIONE = 'magazzino-v8';
+const VERSIONE = 'magazzino-v9';
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSIONE).then(c => c.addAll(FILE))); self.skipWaiting(); });

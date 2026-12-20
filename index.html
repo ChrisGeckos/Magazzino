@@ -44,7 +44,7 @@ h2.catR{color:#d32f2f}
 .art.on{box-shadow:0 0 0 2px var(--c)}
 .riga{display:flex;align-items:center;gap:8px;cursor:pointer}
 .riga .mut{font-size:12px}
-.num{min-width:62px;text-align:center;background:#eef2f8;border-radius:8px;padding:4px 2px;line-height:1.1}
+.num{cursor:pointer;border:1px solid #d5ddea;min-width:62px;text-align:center;background:#eef2f8;border-radius:8px;padding:4px 2px;line-height:1.1}
 .num small{display:block;font-size:10px;color:var(--mut)}
 .num b{font-size:18px}
 .az{margin-top:10px;border-top:1px solid #e3e8f0;padding-top:10px;display:grid;gap:8px}
@@ -281,16 +281,16 @@ function listaSemplice() {
     <div class="card art ${aperto ? 'on' : ''}">
       <div class="riga" onclick="apri(${i})">
         <div class="grow"><b>${esc(nomeArt(a))}</b><div class="mut">${esc(a.codice)}</div></div>
-        <div class="num"><small>Magazzino</small><b>${qf(a.mag)}</b></div>
-        <div class="num"><small>In vendita</small><b>${qf(a.vend)}</b></div>
+        <div class="num" onclick="event.stopPropagation();modifica(${i},'mag')"><small>Magazzino</small><b>${qf(a.mag)}</b></div>
+        <div class="num" onclick="event.stopPropagation();modifica(${i},'vend')"><small>In vendita</small><b>${qf(a.vend)}</b></div>
       </div>
       ${aperto ? `<div class="az" id="p${i}">
         <div class="azr"><button class="b meno" onclick="passo(${i},-1)">−</button><input id="q${i}" value="1" inputmode="numeric"><button class="b piu" onclick="passo(${i},1)">+</button>
           <button class="b" onclick="sposta(${i},'Porto via')">→ Vendita</button><button class="b s" onclick="sposta(${i},'Rientro')">← Rientro</button></div>
-        <div class="due"><button class="lnk" onclick="correggi(${i},'mag')">✏️ Correggi magazzino</button><button class="lnk" onclick="correggi(${i},'vend')">✏️ Correggi in vendita</button></div>
       </div>` : ''}
     </div>`; }).join('')).join('');
 }
+function modifica(i, campo) { S.aperto = D.articoli[i].codice; listaSemplice(); correggi(i, campo); }
 function apri(i) { const c = D.articoli[i].codice; S.aperto = S.aperto === c ? '' : c; listaSemplice(); }
 function passo(i, d) { const el = $('q' + i); el.value = Math.max(1, num(el.value) + d); }
 async function sposta(i, tipo) {
