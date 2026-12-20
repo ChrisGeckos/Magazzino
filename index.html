@@ -285,7 +285,7 @@ function listaSemplice() {
   $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `<h2 class="catR">${esc(c)}</h2>` +
     items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => { const i = D.articoli.indexOf(a), aperto = S.aperto === a.codice; return `
     <div class="card art ${aperto ? 'on' : ''}">
-      <div class="riga" onclick="apri(${i})">
+      <div class="riga" onclick="apriArt(${i})">
         <div class="grow"><b>${esc(nomeArt(a))}</b><div class="mut">${esc(a.codice)}</div></div>
         <div class="num" onclick="event.stopPropagation();modifica(${i},'mag')"><small>Magazzino</small><b>${qf(a.mag)}</b></div>
         <div class="num" onclick="event.stopPropagation();modifica(${i},'vend')"><small>In vendita</small><b>${qf(a.vend)}</b></div>
@@ -297,7 +297,7 @@ function listaSemplice() {
     </div>`; }).join('')).join('');
 }
 function modifica(i, campo) { correggi(i, campo); }
-function apri(i) { const c = D.articoli[i].codice; S.aperto = S.aperto === c ? '' : c; listaSemplice(); }
+function apriArt(i) { const c = D.articoli[i].codice; S.aperto = S.aperto === c ? '' : c; listaSemplice(); }
 function passo(i, d) { const el = $('q' + i); el.value = Math.max(1, num(el.value) + d); }
 async function sposta(i, tipo) {
   const a = D.articoli[i], q = num($('q' + i).value);
