@@ -603,7 +603,18 @@ function vAltro() {
 
 if (!store.get('api')) mancaApi(); else if (store.get('pin')) avvia(); else login();
 // funziona anche come app installata: la schermata si apre subito anche senza rete
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// aggiornamento automatico: controllo se c'è una versione nuova all'apertura e ogni volta che l'app torna in primo piano;
+// se c'è, la pagina si ricarica da sola (una volta sola)
+if ('serviceWorker' in navigator) {
+  const giaControllata = !!navigator.serviceWorker.controller;
+  let ricaricata = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (giaControllata && !ricaricata) { ricaricata = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const controlla = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') controlla(); });
+    setInterval(controlla, 30 * 60 * 1000);
+  }).catch(() => {});
+}
 </script>
 </body>
 </html>
