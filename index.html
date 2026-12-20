@@ -34,6 +34,7 @@ input[type=checkbox]{width:auto}
 .pill.in{background:#e3f4e8;color:var(--ok)}
 .mut{color:var(--mut);font-size:13px}
 h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+h2.catR{color:#d32f2f}
 h3{margin:0 0 8px}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -193,28 +194,49 @@ function render() {
 
 /* ---------- SCHERMATA SEMPLICE (ruolo "Semplice") ---------- */
 function vSemplice() {
+  if (!S.sv) S.sv = 'mag';
+  const ls = D.listini || [];
+  if (!ls.some(l => l.nome === S.sl)) S.sl = ls[0] ? ls[0].nome : '';
   $('view').innerHTML = `
+    <div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
+      <button class="b grow ${S.sv === 'mag' ? '' : 's'}" onclick="S.sv='mag';vSemplice()">📦 Magazzino</button>
+      <button class="b grow ${S.sv === 'lis' ? '' : 's'}" onclick="S.sv='lis';vSemplice()">🏷️ Prodotti e listini</button>
+    </div>
+    ${S.sv === 'lis' ? `<div class="row" style="margin-bottom:10px">${ls.map(l => `<button class="b grow ${l.nome === S.sl ? '' : 's'}" onclick="S.sl=${js(l.nome)};vSemplice()">${esc(l.nome)}</button>`).join('') || '<p class="mut">Nessun listino.</p>'}</div>` : ''}
     <div class="row">
       <input class="grow" id="q" placeholder="🔍 Cerca articolo" value="${esc(S.q)}">
       <select id="cat" style="width:auto"><option value="">Tutte le categorie</option>${options(D.categorie.map(c => c.nome), S.cat)}</select>
     </div>
     <div id="lista"></div>`;
-  $('q').oninput = e => { S.q = e.target.value; listaSemplice(); };
-  $('cat').onchange = e => { S.cat = e.target.value; listaSemplice(); };
-  listaSemplice();
+  const ag = () => S.sv === 'lis' ? listaListino() : listaSemplice();
+  $('q').oninput = e => { S.q = e.target.value; ag(); };
+  $('cat').onchange = e => { S.cat = e.target.value; ag(); };
+  ag();
+}
+function listaListino() {
+  const q = S.q.toLowerCase(), pr = (D.prezzi || {})[S.sl] || {};
+  const items = D.articoli.filter(a => pr[a.codice] != null && (!S.cat || a.categoria === S.cat) && (!q || (nomeArt(a) + ' ' + a.codice).toLowerCase().includes(q)));
+  const ordine = D.categorie.map(c => c.nome);
+  const cats = [...new Set(items.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
+  $('lista').innerHTML = !items.length ? '<p class="mut">Nessun prodotto in questo listino.</p>' : cats.map(c => `<h2 class="catR">${esc(c)}</h2>` +
+    items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => `
+    <div class="card row" style="flex-wrap:nowrap">
+      <div class="grow"><b>${esc(nomeArt(a))}</b><div class="mut">${esc(a.codice)}</div></div>
+      <b style="font-size:18px;white-space:nowrap">${eur(pr[a.codice])}</b>
+    </div>`).join('')).join('');
 }
 function listaSemplice() {
   const q = S.q.toLowerCase();
   const items = D.articoli.filter(a => (!S.cat || a.categoria === S.cat) && (!q || (nomeArt(a) + ' ' + a.codice).toLowerCase().includes(q)));
   const ordine = D.categorie.map(c => c.nome);
   const cats = [...new Set(items.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
-  $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `<h2>${esc(c)}</h2>` +
+  $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `<h2 class="catR">${esc(c)}</h2>` +
     items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => { const i = D.articoli.indexOf(a); return `
     <div class="card">
       <b>${esc(nomeArt(a))}</b>
       <div class="grid" style="margin-top:8px;text-align:center">
-        <div class="pill" style="padding:8px">Magazzino<br><b style="font-size:20px">${qf(a.mag)}</b></div>
-        <div class="pill click" style="padding:8px" id="v${i}" onclick="correggi(${i})">In vendita ✏️<br><b style="font-size:20px">${qf(a.vend)}</b></div>
+        <div class="pill click" style="padding:8px" id="m${i}" onclick="correggi(${i},'mag')">Magazzino ✏️<br><b style="font-size:20px">${qf(a.mag)}</b></div>
+        <div class="pill click" style="padding:8px" id="v${i}" onclick="correggi(${i},'vend')">In vendita ✏️<br><b style="font-size:20px">${qf(a.vend)}</b></div>
       </div>
       <div class="row" style="margin-top:10px;flex-wrap:nowrap">
         <button class="b s" style="min-width:44px" onclick="passo(${i},-1)">−</button>
@@ -239,21 +261,22 @@ async function sposta(i, tipo) {
   listaSemplice();
   toast(tipo === 'Porto via' ? `${qf(q)} ${nomeArt(a)} portati in vendita` : `${qf(q)} ${nomeArt(a)} rientrati in magazzino`);
 }
-function correggi(i) {
-  const a = D.articoli[i], box = $('v' + i);
+function correggi(i, campo) {
+  const a = D.articoli[i], box = $((campo === 'mag' ? 'm' : 'v') + i), nome = campo === 'mag' ? 'Magazzino' : 'In vendita';
   box.onclick = null;
-  box.innerHTML = `In vendita<br><input id="cv${i}" value="${a.vend}" inputmode="numeric" style="width:70px;text-align:center;margin:4px 0">
-    <br><button class="b" style="padding:6px 10px" onclick="event.stopPropagation();salvaVendita(${i})">Salva</button>
+  box.innerHTML = `${nome}<br><input id="c${campo}${i}" value="${a[campo]}" inputmode="numeric" style="width:70px;text-align:center;margin:4px 0">
+    <br><button class="b" style="padding:6px 10px" onclick="event.stopPropagation();salvaCorrezione(${i},'${campo}')">Salva</button>
     <button class="b s" style="padding:6px 10px" onclick="event.stopPropagation();listaSemplice()">Annulla</button>`;
-  $('cv' + i).focus(); $('cv' + i).select();
+  const el = $('c' + campo + i); el.focus(); el.select();
 }
-async function salvaVendita(i) {
-  const a = D.articoli[i], v = num($('cv' + i).value), prima = a.vend;
-  a.vend = v; listaSemplice();
-  try { applica(await call('movimento', 'Correggi in vendita', a.codice, v, '', '')); }
-  catch (e) { a.vend = prima; }
+async function salvaCorrezione(i, campo) {
+  const a = D.articoli[i], v = num($('c' + campo + i).value), prima = a[campo];
+  if (!(v >= 0)) return toast('Quantità non valida', true);
+  a[campo] = v; listaSemplice();
+  try { applica(await call('movimento', campo === 'mag' ? 'Inventario' : 'Correggi in vendita', a.codice, v, '', '')); }
+  catch (e) { a[campo] = prima; }
   listaSemplice();
-  toast(`In vendita ${nomeArt(a)}: ${qf(v)}`);
+  toast(`${campo === 'mag' ? 'Magazzino' : 'In vendita'} ${nomeArt(a)}: ${qf(v)}`);
 }
 
 /* ---------- MAGAZZINO ---------- */
