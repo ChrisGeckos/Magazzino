@@ -17,13 +17,15 @@ html.dark{--c:#4a8bf0;--bg:#0f141b;--txt:#e6e9ef;--mut:#98a2b3;--warn:#f5a524;--
   --card:#1a212b;--soft:#243041;--soft2:#22324d;--bord:#3a4658;--line:#2a3442;--zero:#ff6b6b;--basso:#f5a524;--zerobg:#3a1d20;--bassobg:#3a2c12;color-scheme:dark}
 html.dark header{background:#16335f}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:72px}
+body{margin:0;padding-bottom:calc(72px + env(safe-area-inset-bottom)) !important;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
 header{position:sticky;top:0;z-index:5;background:var(--c);color:#fff;padding:12px 16px;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center}
 header a{color:#fff;font-size:13px;font-weight:400}
 main{max-width:920px;margin:0 auto;padding:12px}
-nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex}
-nav button{flex:1;border:0;background:none;padding:10px 0 14px;font:inherit;font-size:13px;color:var(--mut);cursor:pointer}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 8px rgba(0,0,0,.06)}
+nav button{flex:1;border:0;background:none;padding:6px 0 8px;font:inherit;font-size:11px;font-weight:600;color:var(--mut);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav .ni{font-size:22px;line-height:30px;width:56px;border-radius:99px;transition:background .15s}
 nav button.on{color:var(--c);font-weight:700}
+nav button.on .ni{background:var(--soft2)}
 .card{background:var(--card);border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.07)}
 .click{cursor:pointer}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -37,7 +39,7 @@ input[type=checkbox]{width:auto}
 .pill.low{background:var(--bassobg);color:var(--warn);font-weight:600}
 .pill.in{background:#e3f4e8;color:var(--ok)}
 .mut{color:var(--mut);font-size:13px}
-h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+h2{font-size:15px;margin:18px -12px 8px;padding:8px 12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;position:sticky;top:calc(54px + env(safe-area-inset-top));z-index:3;background:var(--bg)}
 h2.catR{color:var(--zero)}
 .lis{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;margin-bottom:12px}
 .lis button{font:inherit;font-weight:700;font-size:16px;padding:12px 6px;border-radius:10px;border:2px solid var(--bord);background:var(--card);color:var(--c);cursor:pointer}
@@ -95,28 +97,35 @@ td input{padding:6px;max-width:110px;text-align:right}
 #modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center}
 #modal .box{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:14px 14px 0 0;padding:16px 16px 24px}
 @media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:14px}}
-#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:20;max-width:90%}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:20;max-width:90%}
 #toast.err{background:var(--err)}
+#toast.ok{background:var(--ok);font-weight:600}
+.marca{display:flex;align-items:center;gap:6px;font-size:14px}
+.marca img{height:44px;width:auto;display:block}
+header{min-height:54px;padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
+.sk{height:62px;border-radius:10px;margin-bottom:10px;background:linear-gradient(90deg,var(--card) 25%,var(--soft) 50%,var(--card) 75%);background-size:200% 100%;animation:sk 1.2s linear infinite}
+.sk:first-child{height:44px;width:60%}
+@keyframes sk{from{background-position:200% 0}to{background-position:-200% 0}}
+.ini h3{display:flex;align-items:center;gap:8px}
+.rio{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rio:last-child{border-bottom:0}
+.rio .x{border:0;background:var(--zerobg);color:var(--zero);border-radius:50%;width:30px;height:30px;font-size:14px;cursor:pointer;flex:0 0 30px}
+.stato{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
 #busy{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#fff,transparent);background-size:50% 100%;animation:b 1s linear infinite;display:none;z-index:30}
 @keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
 </style>
 </head>
 <body>
-<header><span>📦 Magazzino</span><button id="agg" class="ico" title="Aggiorna dal foglio" aria-label="Aggiorna dal foglio" onclick="ricarica()" style="display:none">⟳</button><span class="hdx"><span id="coda" class="coda" style="display:none" onclick="svuotaCoda()" title="Movimenti in attesa di rete"></span><button class="tema" id="tema" onclick="cambiaTema()" aria-label="Tema chiaro o scuro">🌙</button><a id="linkFoglio" href="#" target="_blank">Apri foglio</a></span></header>
+<header><span class="marca"><img src="logo-barra.png" alt="ChrisGeckos"><span>Magazzino</span></span><button id="agg" class="ico" title="Aggiorna dal foglio" aria-label="Aggiorna dal foglio" onclick="ricarica()" style="display:none">⟳</button><span class="hdx"><span id="coda" class="coda" style="display:none" onclick="svuotaCoda()" title="Movimenti in attesa di rete"></span><button class="tema" id="tema" onclick="cambiaTema()" aria-label="Tema chiaro o scuro">🌙</button><a id="linkFoglio" href="#" target="_blank">Apri foglio</a></span></header>
 <div id="busy"></div>
-<main id="view"><p class="mut">Caricamento…</p></main>
-<nav>
-  <button data-v="magazzino" class="on">📦<br>Magazzino</button>
-  <button data-v="ordini">🚚<br>Ordini</button>
-  <button data-v="listini">🏷️<br>Listini</button>
-  <button data-v="altro">⚙️<br>Altro</button>
-</nav>
+<main id="view"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></main>
+<nav id="nav" style="display:none"></nav>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
 
 <script>
 let D = null;                       // dati dal foglio
-const S = { v: 'magazzino', q: '', cat: '', listino: '', chiusi: false };
+const S = { v: 'inizio', q: '', cat: '', listino: '', chiusi: false };
 const TIPI = ['Porto via', 'Rientro', 'Venduto', 'Venduto da magazzino', 'Carico', 'Scarico', 'Inventario', 'Correggi in vendita'];
 
 /* ---------- utilità ---------- */
@@ -138,7 +147,8 @@ const codiceDa = v => { const s = String(v || ''), i = s.lastIndexOf(' · '); re
 const listino = nome => D.listini.find(l => l.nome === nome);
 
 function toast(msg, err) {
-  const t = $('toast'); t.textContent = msg; t.className = err ? 'err' : ''; t.style.display = 'block';
+  const t = $('toast'); t.textContent = (err ? '' : '✓ ') + msg; t.className = err ? 'err' : 'ok'; t.style.display = 'block';
+  try { if (navigator.vibrate) navigator.vibrate(err ? [60, 60, 60] : 35); } catch (e) {}
   clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', err ? 5000 : 2200);
 }
 // memoria del PIN sul dispositivo (se il browser la blocca, resta solo finché la pagina è aperta)
@@ -236,13 +246,14 @@ window.addEventListener('online', svuotaCoda);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') svuotaCoda(); });
 setInterval(svuotaCoda, 60 * 1000);
 function mancaApi() {
+  $('nav').style.display = 'none';
   $('view').innerHTML = `<div class="card" style="max-width:420px;margin:40px auto"><h3>Collega l'app al foglio</h3>
     <p class="mut">Apri il link di invito che ti è stato mandato, oppure incolla qui l'indirizzo dello script (finisce con /exec).</p>
     <input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec">
     <button class="b" style="width:100%;margin-top:12px" onclick="store.set('api',$('apiUrl').value.trim());login()">Continua</button></div>`;
 }
 function login() {
-  $('linkFoglio').style.display = 'none'; $('agg').style.display = 'none';
+  $('linkFoglio').style.display = 'none'; $('agg').style.display = 'none'; $('nav').style.display = 'none';
   $('view').innerHTML = `<div class="card" style="max-width:360px;margin:40px auto">
     <h3>Accesso</h3><label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
     <button class="b" style="width:100%;margin-top:12px" onclick="entra()">Entra</button>
@@ -309,7 +320,19 @@ async function salva(fn, args, msg, restaAperto) {
 function apri(html) { $('mbox').innerHTML = html; $('modal').style.display = 'flex'; $('mbox').scrollTop = 0; }
 function chiudi() { $('modal').style.display = 'none'; }
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') chiudi(); });
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => { S.v = b.dataset.v; render(); window.scrollTo(0, 0); });
+// barra in basso: la costruisco in base al ruolo (completo: 5 schede, aiutante: 2)
+const SCHEDE = [['inizio', '🏠', 'Inizio'], ['magazzino', '📦', 'Magazzino'], ['ordini', '🚚', 'Ordini'], ['listini', '🏷️', 'Listini'], ['altro', '⚙️', 'Altro']];
+const SCHEDE_SEMPLICI = [['mag', '📦', 'Magazzino'], ['lis', '🏷️', 'Listini']];
+function barra(semplice) {
+  const lista = semplice ? SCHEDE_SEMPLICI : SCHEDE, att = semplice ? S.sv : S.v;
+  $('nav').style.display = '';
+  $('nav').innerHTML = lista.map(([v, i, t]) => `<button data-v="${v}" class="${v === att ? 'on' : ''}"><span class="ni">${i}</span>${t}</button>`).join('');
+}
+$('nav').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (D && D.semplice) S.sv = b.dataset.v; else S.v = b.dataset.v;
+  render(); window.scrollTo(0, 0);
+});
 
 // guadagno su un prezzo: ricavo €, ricarico (sul costo) e margine (sul prezzo)
 function guadagno(p, costo) {
@@ -319,14 +342,47 @@ function guadagno(p, costo) {
 
 function render() {
   const semplice = !!D.semplice;
-  document.querySelector('nav').style.display = semplice ? 'none' : '';
-  document.body.style.paddingBottom = semplice ? '16px' : '';
+  barra(semplice);
   $('vp').content = 'width=device-width, initial-scale=1' + (semplice ? ', maximum-scale=1, user-scalable=no' : '');
   document.body.classList.toggle('semp', semplice);
   if (semplice) return vSemplice();
   const dl = $('dlart'); if (dl) dl.remove();
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.v));
-  ({ magazzino: vMagazzino, ordini: vOrdini, listini: vListini, altro: vAltro })[S.v]();
+  ({ inizio: vInizio, magazzino: vMagazzino, ordini: vOrdini, listini: vListini, altro: vAltro })[S.v]();
+}
+
+/* ---------- INIZIO: riepilogo (solo app completa) ---------- */
+const COLORE_STATO = { 'In preparazione': ['#fff3c4', '#7a5b00'], 'Spedito': ['#dbe8fb', '#1f5fbf'], 'Parziale': ['#ffe2c2', '#a15c00'], 'Completato': ['#dff3e4', '#1a7f37'], 'Annullato': ['#eceff1', '#78909c'] };
+function vInizio() {
+  const rio = D.riordino || [], n = coda().length;
+  const aperti = D.ordini.filter(o => o.stato !== 'Completato' && o.stato !== 'Annullato');
+  if (!$('dlart')) document.body.insertAdjacentHTML('beforeend', datalist('dlart', D.articoli.slice().sort((x, y) => nomeArt(x).localeCompare(nomeArt(y), 'it')).map(etichetta)));
+  $('view').innerHTML = `<div class="ini">
+    <div class="card"><h3>${n ? '⏳' : '✅'} Movimenti in attesa</h3>
+      ${n ? `<div class="row"><span class="grow">${n} ${n === 1 ? 'movimento salvato' : 'movimenti salvati'} sul telefono, da inviare al foglio.</span><button class="b" onclick="svuotaCoda().then(render)">Invia ora</button></div>`
+        : '<div class="mut">Nessuno: tutto è già nel foglio.</div>'}</div>
+    <div class="card"><h3>📝 Da riordinare</h3>
+      ${rio.length ? rio.map((r, i) => `<div class="rio"><div class="grow"><b>${esc(r.articolo.replace(/ · [^·]*$/, ''))}</b>${r.qta !== '' ? ` <span class="pill">${qf(r.qta)} pz</span>` : ''}${r.note ? `<div class="mut">${esc(r.note)}</div>` : ''}</div>
+        <button class="x" aria-label="Togli" onclick="togliRiordino(${i})">✕</button></div>`).join('') : '<div class="mut">La lista è vuota. Aggiungi qui sotto quello che vuoi ricordarti di ordinare.</div>'}
+      <div style="display:grid;grid-template-columns:1fr 70px;gap:6px;margin-top:10px">
+        <input id="rA" list="dlart" placeholder="🔍 Articolo (o scrivi tu)"><input id="rQ" inputmode="decimal" placeholder="Qtà">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:6px"><input id="rN" placeholder="Nota (facoltativa)"><button class="b" onclick="aggiungiRiordino()">Aggiungi</button></div>
+    </div>
+    <div class="card"><h3>🚚 Ordini in arrivo</h3>
+      ${aperti.length ? aperti.map(o => { const c = COLORE_STATO[o.stato] || ['var(--soft)', 'var(--txt)'], da = o.righe.reduce((t, r) => t + Math.max(0, r.ordinata - r.ricevuta), 0);
+        return `<div class="rio click" onclick="S.v='ordini';render()"><div class="grow"><b>${esc(o.numero)}</b> · ${esc(o.fornitore)}<div class="mut">${o.prevista ? 'previsto ' + dataIt(o.prevista) + ' · ' : ''}${qf(da)} pz da ricevere</div></div>
+          <span class="stato" style="background:${c[0]};color:${c[1]}">${esc(o.stato)}</span></div>`; }).join('') : '<div class="mut">Nessun ordine aperto.</div>'}
+    </div></div>`;
+  $('rA').onkeydown = $('rN').onkeydown = e => { if (e.key === 'Enter') aggiungiRiordino(); };
+}
+async function aggiungiRiordino() {
+  const a = $('rA').value.trim(); if (!a) return toast('Scrivi l\'articolo da riordinare', true);
+  const lista = (D.riordino || []).concat([{ articolo: a, qta: $('rQ').value.trim() === '' ? '' : num($('rQ').value), note: $('rN').value.trim() }]);
+  applica(await call('salvaRiordino', lista)); render(); toast('Aggiunto alla lista');
+}
+async function togliRiordino(i) {
+  const lista = (D.riordino || []).filter((x, j) => j !== i);
+  applica(await call('salvaRiordino', lista)); render(); toast('Tolto dalla lista');
 }
 
 /* ---------- SCHERMATA SEMPLICE (ruolo "Semplice") ---------- */
@@ -339,10 +395,6 @@ function vSemplice() {
   const cats = D.categorie.map(c => c.nome).filter(c => S.sv !== 'lis' || usate.has(c));
   if (S.cat && !cats.includes(S.cat)) S.cat = '';
   $('view').innerHTML = `
-    <div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
-      <button class="b grow ${S.sv === 'mag' ? '' : 's'}" onclick="S.sv='mag';vSemplice()">📦 Magazzino</button>
-      <button class="b grow ${S.sv === 'lis' ? '' : 's'}" onclick="S.sv='lis';vSemplice()">🏷️ Prodotti e listini</button>
-    </div>
     ${S.sv === 'lis' ? (ls.length ? `<div class="mut" style="margin:4px 0 6px">Scegli il listino</div><div class="lis">${ls.map(l => { const n = Object.keys((D.prezzi || {})[l.nome] || {}).length;
       return `<button class="${l.nome === S.sl ? 'on' : ''}" onclick="S.sl=${js(l.nome)};vSemplice()">${l.nome === S.sl ? '✓ ' : ''}${esc(l.nome)}<small>${n} prodotti</small></button>`; }).join('')}</div>` : '<p class="mut">Nessun listino.</p>') : ''}
     <div class="row">
