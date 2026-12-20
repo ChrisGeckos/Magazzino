@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1">
 <title>Magazzino</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -35,6 +35,38 @@ input[type=checkbox]{width:auto}
 .mut{color:var(--mut);font-size:13px}
 h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 h2.catR{color:#d32f2f}
+.lis{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;margin-bottom:12px}
+.lis button{font:inherit;font-weight:700;font-size:16px;padding:12px 6px;border-radius:10px;border:2px solid #c9d6ee;background:#fff;color:var(--c);cursor:pointer}
+.lis button small{display:block;font-size:12px;font-weight:400;color:var(--mut);margin-top:2px}
+.lis button.on{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 2px 6px rgba(31,95,191,.35)}
+.lis button.on small{color:#dfe8fb}
+.art{padding:10px 12px}
+.art.on{box-shadow:0 0 0 2px var(--c)}
+.riga{display:flex;align-items:center;gap:8px;cursor:pointer}
+.riga .mut{font-size:12px}
+.num{min-width:62px;text-align:center;background:#eef2f8;border-radius:8px;padding:4px 2px;line-height:1.1}
+.num small{display:block;font-size:10px;color:var(--mut)}
+.num b{font-size:18px}
+.az{margin-top:10px;border-top:1px solid #e3e8f0;padding-top:10px;display:grid;gap:8px}
+.qta{display:grid;grid-template-columns:48px 1fr 48px;gap:6px}
+.qta input{text-align:center;font-size:18px}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hdx{display:flex;align-items:center;gap:12px}
+header{position:sticky}
+.ico{position:absolute;left:50%;top:50%;margin:-19px 0 0 -19px;width:38px;height:38px;border-radius:50%;border:0;background:#ffc107;color:#1d2125;font-size:22px;font-weight:700;line-height:38px;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.ico.gira{animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.cerca{position:relative}
+.cerca input{padding-right:38px}
+.cerca .x{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:#e3e8f0;color:#444;border-radius:50%;width:28px;height:28px;font-size:14px;cursor:pointer}
+.azr{display:grid;grid-template-columns:42px 52px 42px 1fr 1fr;gap:6px;align-items:stretch}
+.azr .b{padding:0 6px;height:44px;font-size:15px;white-space:nowrap}
+.azr input{text-align:center;font-size:18px;padding:0;height:44px}
+.b.meno{background:#d32f2f;color:#fff;font-size:22px}
+.b.piu{background:#1a7f37;color:#fff;font-size:22px}
+body.semp{touch-action:manipulation}
+body.semp input,body.semp select{font-size:16px}
+.lnk{font:inherit;font-size:13px;border:0;background:none;color:var(--c);padding:6px 0;cursor:pointer;text-align:center}
 h3{margin:0 0 8px}
 label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
@@ -53,7 +85,7 @@ td input{padding:6px;max-width:110px;text-align:right}
 </style>
 </head>
 <body>
-<header><span>📦 Magazzino</span><a id="linkFoglio" href="#" target="_blank">Apri foglio</a></header>
+<header><span>📦 Magazzino</span><button id="agg" class="ico" title="Aggiorna dal foglio" aria-label="Aggiorna dal foglio" onclick="ricarica()" style="display:none">⟳</button><a id="linkFoglio" href="#" target="_blank">Apri foglio</a></header>
 <div id="busy"></div>
 <main id="view"><p class="mut">Caricamento…</p></main>
 <nav>
@@ -130,7 +162,7 @@ function mancaApi() {
     <button class="b" style="width:100%;margin-top:12px" onclick="store.set('api',$('apiUrl').value.trim());login()">Continua</button></div>`;
 }
 function login() {
-  $('linkFoglio').style.display = 'none';
+  $('linkFoglio').style.display = 'none'; $('agg').style.display = 'none';
   $('view').innerHTML = `<div class="card" style="max-width:360px;margin:40px auto">
     <h3>Accesso</h3><label>PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
     <button class="b" style="width:100%;margin-top:12px" onclick="entra()">Entra</button>
@@ -154,7 +186,13 @@ async function avvia() {
   store.set('dati', JSON.stringify(D));
   mostra();
 }
+async function ricarica() {
+  const b = $('agg'); b.classList.add('gira');
+  try { D = await call('getDati'); store.set('dati', JSON.stringify(D)); render(); toast('Dati aggiornati dal foglio'); }
+  catch (e) {} finally { b.classList.remove('gira'); }
+}
 function mostra() {
+  $('agg').style.display = '';
   $('linkFoglio').style.display = '';
   $('linkFoglio').textContent = (store.get('utente') || '') + ' · Esci';
   $('linkFoglio').onclick = e => { e.preventDefault(); esci(); };
@@ -186,6 +224,8 @@ function render() {
   const semplice = !!D.semplice;
   document.querySelector('nav').style.display = semplice ? 'none' : '';
   document.body.style.paddingBottom = semplice ? '16px' : '';
+  $('vp').content = 'width=device-width, initial-scale=1' + (semplice ? ', maximum-scale=1, user-scalable=no' : '');
+  document.body.classList.toggle('semp', semplice);
   if (semplice) return vSemplice();
   const dl = $('dlart'); if (dl) dl.remove();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === S.v));
@@ -197,19 +237,25 @@ function vSemplice() {
   if (!S.sv) S.sv = 'mag';
   const ls = D.listini || [];
   if (!ls.some(l => l.nome === S.sl)) S.sl = ls[0] ? ls[0].nome : '';
+  // nella scheda listini il filtro mostra solo le categorie che hanno prodotti in quel listino
+  const pr = (D.prezzi || {})[S.sl] || {}, usate = new Set(D.articoli.filter(a => pr[a.codice] != null).map(a => a.categoria));
+  const cats = D.categorie.map(c => c.nome).filter(c => S.sv !== 'lis' || usate.has(c));
+  if (S.cat && !cats.includes(S.cat)) S.cat = '';
   $('view').innerHTML = `
     <div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
       <button class="b grow ${S.sv === 'mag' ? '' : 's'}" onclick="S.sv='mag';vSemplice()">📦 Magazzino</button>
       <button class="b grow ${S.sv === 'lis' ? '' : 's'}" onclick="S.sv='lis';vSemplice()">🏷️ Prodotti e listini</button>
     </div>
-    ${S.sv === 'lis' ? `<div class="row" style="margin-bottom:10px">${ls.map(l => `<button class="b grow ${l.nome === S.sl ? '' : 's'}" onclick="S.sl=${js(l.nome)};vSemplice()">${esc(l.nome)}</button>`).join('') || '<p class="mut">Nessun listino.</p>'}</div>` : ''}
+    ${S.sv === 'lis' ? (ls.length ? `<div class="mut" style="margin:4px 0 6px">Scegli il listino</div><div class="lis">${ls.map(l => { const n = Object.keys((D.prezzi || {})[l.nome] || {}).length;
+      return `<button class="${l.nome === S.sl ? 'on' : ''}" onclick="S.sl=${js(l.nome)};vSemplice()">${l.nome === S.sl ? '✓ ' : ''}${esc(l.nome)}<small>${n} prodotti</small></button>`; }).join('')}</div>` : '<p class="mut">Nessun listino.</p>') : ''}
     <div class="row">
-      <input class="grow" id="q" placeholder="🔍 Cerca articolo" value="${esc(S.q)}">
-      <select id="cat" style="width:auto"><option value="">Tutte le categorie</option>${options(D.categorie.map(c => c.nome), S.cat)}</select>
+      <div class="cerca grow"><input id="q" placeholder="🔍 Cerca articolo" value="${esc(S.q)}"><button class="x" id="qx" aria-label="Cancella" style="${S.q ? '' : 'display:none'}">✕</button></div>
+      <select id="cat" style="width:auto"><option value="">Tutte le categorie</option>${options(cats, S.cat)}</select>
     </div>
     <div id="lista"></div>`;
   const ag = () => S.sv === 'lis' ? listaListino() : listaSemplice();
-  $('q').oninput = e => { S.q = e.target.value; ag(); };
+  $('q').oninput = e => { S.q = e.target.value; $('qx').style.display = S.q ? '' : 'none'; ag(); };
+  $('qx').onclick = () => { S.q = ''; $('q').value = ''; $('qx').style.display = 'none'; ag(); $('q').focus(); };
   $('cat').onchange = e => { S.cat = e.target.value; ag(); };
   ag();
 }
@@ -231,22 +277,21 @@ function listaSemplice() {
   const ordine = D.categorie.map(c => c.nome);
   const cats = [...new Set(items.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
   $('lista').innerHTML = !items.length ? '<p class="mut">Nessun articolo.</p>' : cats.map(c => `<h2 class="catR">${esc(c)}</h2>` +
-    items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => { const i = D.articoli.indexOf(a); return `
-    <div class="card">
-      <b>${esc(nomeArt(a))}</b>
-      <div class="grid" style="margin-top:8px;text-align:center">
-        <div class="pill click" style="padding:8px" id="m${i}" onclick="correggi(${i},'mag')">Magazzino ✏️<br><b style="font-size:20px">${qf(a.mag)}</b></div>
-        <div class="pill click" style="padding:8px" id="v${i}" onclick="correggi(${i},'vend')">In vendita ✏️<br><b style="font-size:20px">${qf(a.vend)}</b></div>
+    items.filter(a => (a.categoria || 'Senza categoria') === c).map(a => { const i = D.articoli.indexOf(a), aperto = S.aperto === a.codice; return `
+    <div class="card art ${aperto ? 'on' : ''}">
+      <div class="riga" onclick="apri(${i})">
+        <div class="grow"><b>${esc(nomeArt(a))}</b><div class="mut">${esc(a.codice)}</div></div>
+        <div class="num"><small>Magazzino</small><b>${qf(a.mag)}</b></div>
+        <div class="num"><small>In vendita</small><b>${qf(a.vend)}</b></div>
       </div>
-      <div class="row" style="margin-top:10px;flex-wrap:nowrap">
-        <button class="b s" style="min-width:44px" onclick="passo(${i},-1)">−</button>
-        <input id="q${i}" value="1" inputmode="numeric" style="width:60px;text-align:center">
-        <button class="b s" style="min-width:44px" onclick="passo(${i},1)">+</button>
-        <button class="b grow" onclick="sposta(${i},'Porto via')">Porta in vendita</button>
-        <button class="b s" onclick="sposta(${i},'Rientro')">Rientro</button>
-      </div>
+      ${aperto ? `<div class="az" id="p${i}">
+        <div class="azr"><button class="b meno" onclick="passo(${i},-1)">−</button><input id="q${i}" value="1" inputmode="numeric"><button class="b piu" onclick="passo(${i},1)">+</button>
+          <button class="b" onclick="sposta(${i},'Porto via')">→ Vendita</button><button class="b s" onclick="sposta(${i},'Rientro')">← Rientro</button></div>
+        <div class="due"><button class="lnk" onclick="correggi(${i},'mag')">✏️ Correggi magazzino</button><button class="lnk" onclick="correggi(${i},'vend')">✏️ Correggi in vendita</button></div>
+      </div>` : ''}
     </div>`; }).join('')).join('');
 }
+function apri(i) { const c = D.articoli[i].codice; S.aperto = S.aperto === c ? '' : c; listaSemplice(); }
 function passo(i, d) { const el = $('q' + i); el.value = Math.max(1, num(el.value) + d); }
 async function sposta(i, tipo) {
   const a = D.articoli[i], q = num($('q' + i).value);
@@ -262,12 +307,11 @@ async function sposta(i, tipo) {
   toast(tipo === 'Porto via' ? `${qf(q)} ${nomeArt(a)} portati in vendita` : `${qf(q)} ${nomeArt(a)} rientrati in magazzino`);
 }
 function correggi(i, campo) {
-  const a = D.articoli[i], box = $((campo === 'mag' ? 'm' : 'v') + i), nome = campo === 'mag' ? 'Magazzino' : 'In vendita';
-  box.onclick = null;
-  box.innerHTML = `${nome}<br><input id="c${campo}${i}" value="${a[campo]}" inputmode="numeric" style="width:70px;text-align:center;margin:4px 0">
-    <br><button class="b" style="padding:6px 10px" onclick="event.stopPropagation();salvaCorrezione(${i},'${campo}')">Salva</button>
-    <button class="b s" style="padding:6px 10px" onclick="event.stopPropagation();listaSemplice()">Annulla</button>`;
-  const el = $('c' + campo + i); el.focus(); el.select();
+  const a = D.articoli[i], id = 'c' + campo + i;
+  $('p' + i).innerHTML = `<div class="mut" style="margin-bottom:6px">${campo === 'mag' ? 'Quantità contata in magazzino' : 'Quantità contata in vendita'}</div>
+    <div class="azr"><button class="b meno" onclick="$('${id}').value=Math.max(0,num($('${id}').value)-1)">−</button><input id="${id}" value="${a[campo]}" inputmode="numeric"><button class="b piu" onclick="$('${id}').value=num($('${id}').value)+1">+</button>
+    <button class="b" onclick="salvaCorrezione(${i},'${campo}')">Salva</button><button class="b s" onclick="listaSemplice()">Annulla</button></div>`;
+  $(id).focus(); $(id).select();
 }
 async function salvaCorrezione(i, campo) {
   const a = D.articoli[i], v = num($('c' + campo + i).value), prima = a[campo];
