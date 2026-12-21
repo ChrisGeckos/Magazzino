@@ -1,6 +1,6 @@
 // Tiene in memoria la schermata dell'app (non i dati) così si apre anche con rete debole.
 // Cambia il numero di versione quando aggiorni index.html: le app installate si aggiornano da sole.
-const VERSIONE = 'magazzino-v23';
+const VERSIONE = 'magazzino-v24';
 const FOTO = 'magazzino-foto';   // le foto dei prodotti restano salvate anche quando cambia la versione
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'logo-barra.png'];
 
