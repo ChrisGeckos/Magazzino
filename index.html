@@ -119,8 +119,10 @@ tr.fatto td{opacity:.55}
 .kr.ok{background:rgba(26,127,55,.10);border-color:rgba(26,127,55,.35)}
 .krt{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--txt);font-size:15px;cursor:pointer}
 .krq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.krq label{margin:0;font-size:12px}
-.krq input{text-align:center;font-size:16px}
+.krq label{margin:0 0 3px;font-size:12px}
+.kpm{display:grid;grid-template-columns:36px 1fr 36px;gap:4px}
+.kpm .b{height:36px;padding:0;font-size:20px}
+.kpm input{text-align:center;font-size:16px;height:36px;padding:0}
 .stato{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
 #busy{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#fff,transparent);background-size:50% 100%;animation:b 1s linear infinite;display:none;z-index:30}
 @keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
@@ -421,8 +423,10 @@ function vediOrdine(n) {
       <div class="kr" id="kr${i}">
         <label class="krt"><input type="checkbox" class="spunta kchk" id="kk${i}" ${x.ok ? 'checked' : ''} onchange="ctl(${js(n)}, ${i})">
           <span class="grow"><b>${esc(a ? nomeArt(a) : r.codice)}</b><span class="mut" style="display:block">Da ricevere: <b>${qf(resto)}</b> (ordinati ${qf(r.ordinata)})</span></span></label>
-        <div class="krq"><label>Mancanti<input id="km${i}" inputmode="numeric" value="${x.m || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"></label>
-          <label>Rotti<input id="kx${i}" inputmode="numeric" value="${x.r || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"></label></div>
+        <div class="krq">
+          <div><label>Mancanti</label><div class="kpm"><button class="b meno" onclick="kPasso(${js(n)}, ${i}, 'km', -1, ${resto})">−</button><input id="km${i}" inputmode="numeric" value="${x.m || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"><button class="b piu" onclick="kPasso(${js(n)}, ${i}, 'km', 1, ${resto})">+</button></div></div>
+          <div><label>Rotti</label><div class="kpm"><button class="b meno" onclick="kPasso(${js(n)}, ${i}, 'kx', -1, ${resto})">−</button><input id="kx${i}" inputmode="numeric" value="${x.r || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"><button class="b piu" onclick="kPasso(${js(n)}, ${i}, 'kx', 1, ${resto})">+</button></div></div>
+        </div>
       </div>`; }).join('')}
     <label>Nota per Christian (facoltativa)</label><textarea id="kNota" rows="2" oninput="ctl(${js(n)})">${esc(st.nota || '')}</textarea>
     <p class="mut" id="kRiep"></p>
@@ -439,6 +443,10 @@ function ctl(n, i) {
   }
   st.nota = $('kNota') ? $('kNota').value : st.nota;
   store.set('ctrl_' + n, JSON.stringify(st)); ctlConta(n);
+}
+function kPasso(n, i, campo, d, max) {
+  const el = $(campo + i); const v = Math.min(max, Math.max(0, num(el.value) + d));
+  el.value = v || ''; ctl(n, i);
 }
 function ctlTutto(n, si) { document.querySelectorAll('.kchk').forEach(c => { c.checked = si; ctl(n, +c.id.slice(2)); }); }
 function ctlConta(n) {
