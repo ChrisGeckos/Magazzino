@@ -110,6 +110,11 @@ header{min-height:54px;padding-top:calc(8px + env(safe-area-inset-top));padding-
 .rio{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .rio:last-child{border-bottom:0}
 .rio .x{border:0;background:var(--zerobg);color:var(--zero);border-radius:50%;width:30px;height:30px;font-size:14px;cursor:pointer;flex:0 0 30px}
+.spunta,input.spunta{width:26px;height:26px;margin:0;accent-color:var(--ok);cursor:pointer}
+tr.ok td{background:rgba(26,127,55,.12)}
+tr.fatto td{opacity:.55}
+#modal h2{position:static;margin:18px 0 8px;padding:0;background:none}
+.b:disabled{opacity:.5;cursor:default}
 .stato{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
 #busy{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#fff,transparent);background-size:50% 100%;animation:b 1s linear infinite;display:none;z-index:30}
 @keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
@@ -322,7 +327,7 @@ function chiudi() { $('modal').style.display = 'none'; }
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') chiudi(); });
 // barra in basso: la costruisco in base al ruolo (completo: 5 schede, aiutante: 2)
 const SCHEDE = [['inizio', '🏠', 'Inizio'], ['magazzino', '📦', 'Magazzino'], ['ordini', '🚚', 'Ordini'], ['listini', '🏷️', 'Listini'], ['altro', '⚙️', 'Altro']];
-const SCHEDE_SEMPLICI = [['mag', '📦', 'Magazzino'], ['lis', '🏷️', 'Listini']];
+const SCHEDE_SEMPLICI = [['mag', '📦', 'Magazzino'], ['ord', '🚚', 'Ordini'], ['lis', '🏷️', 'Listini']];
 function barra(semplice) {
   const lista = semplice ? SCHEDE_SEMPLICI : SCHEDE, att = semplice ? S.sv : S.v;
   $('nav').style.display = '';
@@ -385,9 +390,37 @@ async function togliRiordino(i) {
   applica(await call('salvaRiordino', lista)); render(); toast('Tolto dalla lista');
 }
 
+/* ---------- ORDINI IN ARRIVO per l'aiutante: solo da guardare, con le spunte per il controllo ---------- */
+function ordiniSemplici() {
+  const ord = (D.ordini || []).filter(o => o.stato !== 'Completato' && o.stato !== 'Annullato');
+  $('view').innerHTML = ord.length ? ord.map(o => {
+    const c = COLORE_STATO[o.stato] || ['var(--soft)', 'var(--txt)'], da = o.righe.reduce((t, r) => t + Math.max(0, r.ordinata - r.ricevuta), 0), sp = spunte(o.numero).length;
+    return `<div class="card click" onclick="vediOrdine(${js(o.numero)})"><div class="row" style="flex-wrap:nowrap"><b class="grow">${esc(o.numero)} · ${esc(o.fornitore)}</b>
+      <span class="stato" style="background:${c[0]};color:${c[1]}">${esc(o.stato)}</span></div>
+      <div class="mut">${o.prevista ? 'Previsto il ' + dataIt(o.prevista) + ' · ' : ''}${o.righe.length} articoli · ${qf(da)} pz da ricevere${sp ? ` · <b style="color:var(--ok)">✓ ${sp} controllati</b>` : ''}</div></div>`;
+  }).join('') : '<div class="card mut">Nessun ordine in arrivo.</div>';
+}
+function vediOrdine(n) {
+  const o = D.ordini.find(x => x.numero === n); if (!o) return;
+  apri(`<h3>${esc(o.numero)} · ${esc(o.fornitore)}</h3>
+    <div class="mut">${esc(o.stato)} · ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''}</div>
+    <div class="row" style="margin-top:10px"><span class="grow mut" id="spConta"></span>
+      <button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, true)">Spunta tutto</button><button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, false)">Togli</button></div>
+    <table style="margin-top:6px"><tr><th style="width:40px">✓</th><th>Articolo</th><th class="n">Ordinati</th><th class="n">Già arrivati</th><th class="n">Da ricevere</th></tr>
+    ${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta); return `
+      <tr class="${resto ? '' : 'fatto'}"><td>${resto ? `<input type="checkbox" class="spunta" id="sp${i}" onchange="spunta(${js(o.numero)}, ${i}, this.checked)">` : '✅'}</td>
+      <td>${esc(a ? nomeArt(a) : r.codice)}</td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td><td class="n"><b>${qf(resto)}</b></td></tr>`; }).join('')}
+    </table>
+    <p class="mut">Spunta gli articoli man mano che li controlli: le spunte restano su questo telefono. Le quantità le registra in magazzino Christian.</p>
+    <button class="b s" style="width:100%" onclick="chiudi();render()">Chiudi</button>`);
+  spunte(o.numero).forEach(i => { const c = $('sp' + i); if (c) c.checked = true; });
+  contaSpunte(o.numero);
+}
+
 /* ---------- SCHERMATA SEMPLICE (ruolo "Semplice") ---------- */
 function vSemplice() {
   if (!S.sv) S.sv = 'mag';
+  if (S.sv === 'ord') return ordiniSemplici();
   const ls = D.listini || [];
   if (!ls.some(l => l.nome === S.sl)) S.sl = ls[0] ? ls[0].nome : '';
   // nella scheda listini il filtro mostra solo le categorie che hanno prodotti in quel listino
@@ -662,15 +695,18 @@ function dettOrdine(n) {
   apri(`
     <h3>${esc(o.numero)} · ${esc(o.fornitore)}</h3>
     <div class="mut">${esc(o.stato)} · ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''}${o.note ? ' · ' + esc(o.note) : ''}</div>
-    ${o.righe.length ? `<table style="margin-top:10px">
-      <tr><th>Articolo</th><th class="n">Ordinati</th><th class="n">Ricevuti</th>${aperto ? '<th class="n">Arrivati ora</th>' : ''}</tr>
-      ${o.righe.map((r, i) => { const a = art(r.codice); return `
-        <tr><td>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div></td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
-        ${aperto ? `<td class="n"><input id="rq${i}" inputmode="decimal" value="${Math.max(0, r.ordinata - r.ricevuta)}"></td>` : ''}</tr>`; }).join('')}
+    ${o.righe.length ? `${aperto ? `<div class="row" style="margin-top:10px"><span class="grow mut" id="spConta"></span>
+        <button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, true)">Spunta tutto</button><button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, false)">Togli</button></div>` : ''}
+      <table style="margin-top:6px">
+      <tr>${aperto ? '<th style="width:40px">✓</th>' : ''}<th>Articolo</th><th class="n">Ordinati</th><th class="n">Ricevuti</th>${aperto ? '<th class="n">Arrivati ora</th>' : ''}</tr>
+      ${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta); return `
+        <tr id="rr${i}" class="${aperto && !resto ? 'fatto' : ''}">${aperto ? `<td>${resto ? `<input type="checkbox" class="spunta" id="sp${i}" onchange="spunta(${js(o.numero)}, ${i}, this.checked)">` : '✅'}</td>` : ''}
+        <td>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div></td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
+        ${aperto ? `<td class="n">${resto ? `<input id="rq${i}" inputmode="decimal" value="${resto}">` : ''}</td>` : ''}</tr>`; }).join('')}
     </table>` : '<p class="mut">Questo ordine non ha ancora articoli.</p>'}
     ${aperto && o.righe.length ? `
-      <p class="mut">Correggi le quantità se è arrivata solo una parte: il resto rimane "in arrivo".</p>
-      <button class="b" style="width:100%" onclick="ricevi(${js(o.numero)}, ${o.righe.length})">Registra arrivo in magazzino</button>` : ''}
+      <p class="mut">Spunta gli articoli man mano che li controlli (le spunte restano salvate su questo telefono anche se chiudi l'app). Correggi la quantità se ne è arrivata solo una parte: il resto rimane "in arrivo".</p>
+      <button class="b" id="spReg" style="width:100%" onclick="ricevi(${js(o.numero)}, ${o.righe.length})">Registra arrivo in magazzino</button>` : ''}
     ${aperto ? `
       <h2>Aggiungi articoli all'ordine</h2>
       <div id="oRighe"></div>
@@ -683,12 +719,34 @@ function dettOrdine(n) {
         ${nessunoRicevuto ? `<button class="b d grow" onclick="statoOrdine(${js(o.numero)},'Annullato')">Annulla ordine</button>` : ''}
       </div>` : ''}
   `);
-  if (aperto) rigaOrdine();
+  if (aperto) { rigaOrdine(); spunte(o.numero).forEach(i => { const c = $('sp' + i); if (c) c.checked = true; }); contaSpunte(o.numero, o.righe.length); }
 }
-function ricevi(n, righe) {
+// spunte "controllato" durante l'arrivo della merce: salvate sul telefono, per ordine
+const spunte = n => { try { return JSON.parse(store.get('spunte_' + n) || '[]'); } catch (e) { return []; } };
+function spunta(n, i, si) {
+  const l = spunte(n).filter(x => x !== i); if (si) l.push(i);
+  store.set('spunte_' + n, JSON.stringify(l));
+  contaSpunte(n);
+}
+function spuntaTutto(n, righe, si) {
+  const l = [];
+  for (let i = 0; i < righe; i++) { const c = $('sp' + i); if (c) { c.checked = si; if (si) l.push(i); } }
+  store.set('spunte_' + n, JSON.stringify(l)); contaSpunte(n);
+}
+function contaSpunte(n) {
+  const tot = document.querySelectorAll('.spunta').length, fatte = document.querySelectorAll('.spunta:checked').length;
+  document.querySelectorAll('.spunta').forEach(c => c.closest('tr').classList.toggle('ok', c.checked));
+  if ($('spConta')) $('spConta').textContent = `Controllati ${fatte} di ${tot}`;
+  if ($('spReg')) {
+    $('spReg').textContent = fatte ? (fatte === 1 ? 'Registra arrivo dell\'articolo spuntato' : `Registra arrivo dei ${fatte} articoli spuntati`) : 'Spunta gli articoli arrivati';
+    $('spReg').disabled = !fatte;
+  }
+}
+async function ricevi(n, righe) {
   const ric = [];
-  for (let i = 0; i < righe; i++) ric.push({ riga: i, qta: num($('rq' + i).value) });
-  salva('riceviOrdine', [n, ric], 'Arrivo registrato');
+  for (let i = 0; i < righe; i++) { const c = $('sp' + i); if (c && c.checked) ric.push({ riga: i, qta: num($('rq' + i).value) }); }
+  if (!ric.length) return toast('Spunta almeno un articolo arrivato', true);
+  try { await salva('riceviOrdine', [n, ric], 'Arrivo registrato'); store.del('spunte_' + n); } catch (e) {}
 }
 function aggiungiRighe(n) { salva('aggiungiRigheOrdine', [n, righeForm()], 'Articoli aggiunti all\'ordine'); }
 function statoOrdine(n, stato) { salva('cambiaStatoOrdine', [n, stato], 'Ordine ' + stato.toLowerCase()); }
@@ -744,7 +802,8 @@ function vListini() {
   const vista = store.get('vistaListini') || 'estesa';
   const tasti = `<div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
       <button class="b grow ${vista === 'estesa' ? '' : 's'}" onclick="store.set('vistaListini','estesa');render()">📋 Estesa</button>
-      <button class="b grow ${vista === 'semplice' ? '' : 's'}" onclick="store.set('vistaListini','semplice');render()">🏷️ Semplificata</button></div>`;
+      <button class="b grow ${vista === 'semplice' ? '' : 's'}" onclick="store.set('vistaListini','semplice');render()">🏷️ Semplificata</button></div>
+    <button class="b s" style="width:100%;margin-bottom:10px" onclick="pdfListino(S.listino)">📄 Scarica PDF del listino ${esc(l.nome)}</button>`;
   if (vista === 'semplice') return listiniSemplici(tasti);
   const clienti = D.clienti.filter(c => c.listino === l.nome).map(c => c.nome);
   const ordine = D.categorie.map(c => c.nome);
@@ -763,6 +822,83 @@ function vListini() {
   $('lst').onchange = e => { S.listino = e.target.value; render(); };
 }
 // stessa resa della scheda listini dell'app semplificata: pulsanti listino, cerca, categorie del listino, nome e prezzo
+/* ---------- PDF DEL LISTINO (solo app completa) ----------
+ * Creo il PDF direttamente nel telefono, senza librerie esterne: nome articolo e prezzo, divisi per categoria.
+ */
+const LARG = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,
+  667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,
+  556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+const larg = (t, pt) => [...t].reduce((w, c) => { const k = c.charCodeAt(0); return w + (k >= 32 && k <= 126 ? LARG[k - 32] : c === '€' ? 556 : 556); }, 0) * pt / 1000;
+const pdfTesto = t => [...String(t)].map(c => { const k = c.charCodeAt(0); if (c === '€') return '\x80'; if (c === '’') return "'"; if (c === '–' || c === '—') return '-';
+  if (c === '(' || c === ')' || c === '\\') return '\\' + c; return k < 256 ? c : '?'; }).join('');
+function tronca(t, pt, max) { if (larg(t, pt) <= max) return t; while (t.length > 1 && larg(t + '…', pt) > max) t = t.slice(0, -1); return t.replace(/\s+$/, '') + '...'; }
+
+async function pdfListino(nome) {
+  const pr = D.prezzi[nome] || {}, ordine = D.categorie.map(c => c.nome);
+  const items = D.articoli.filter(a => pr[a.codice] != null).sort((x, y) => nomeArt(x).localeCompare(nomeArt(y), 'it'));
+  if (!items.length) return toast('Questo listino non ha prezzi', true);
+  const cats = [...new Set(items.map(a => a.categoria || 'Senza categoria'))].sort((x, y) => (ordine.indexOf(x) + 1 || 999) - (ordine.indexOf(y) + 1 || 999));
+  const W = 595, H = 842, M = 48, RIGA = 17, oggi = new Date().toLocaleDateString('it-IT');
+  const pagine = []; let op, y;
+  const testo = (x, yy, t, pt, bold, col) => op.push(`BT ${col || '0.11 0.13 0.15'} rg /${bold ? 'F2' : 'F1'} ${pt} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${pdfTesto(t)}) Tj ET`);
+  const rett = (x, yy, w, h, col) => op.push(`${col} rg ${x} ${yy.toFixed(1)} ${w} ${h} re f`);
+  const nuova = () => {
+    op = []; pagine.push(op); y = H - M;
+    rett(0, H - 92, W, 92, '0.12 0.37 0.75');
+    testo(M, H - 48, 'ChrisGeckos', 22, true, '1 1 1');
+    testo(M, H - 72, 'Listino ' + nome, 13, false, '1 1 1');
+    const d = 'Prezzi aggiornati al ' + oggi; testo(W - M - larg(d, 10), H - 72, d, 10, false, '0.87 0.91 0.98');
+    y = H - 92 - 28;
+  };
+  nuova();
+  cats.forEach(c => {
+    if (y < M + 60) nuova();
+    rett(M - 6, y - 6, W - 2 * M + 12, 22, '0.99 0.93 0.93');
+    testo(M, y, c.toUpperCase(), 11, true, '0.83 0.18 0.18');
+    y -= RIGA + 10;
+    items.filter(a => (a.categoria || 'Senza categoria') === c).forEach((a, i) => {
+      if (y < M + 20) { nuova(); testo(M, y, c.toUpperCase() + ' (segue)', 11, true, '0.83 0.18 0.18'); y -= RIGA + 6; }
+      if (i % 2) rett(M - 6, y - 5, W - 2 * M + 12, RIGA, '0.96 0.97 0.98');
+      const p = eur(pr[a.codice]).replace(/\u00a0|\u202f/g, ' ');
+      testo(M, y, tronca(nomeArt(a), 10.5, W - 2 * M - 90), 10.5, false);
+      testo(W - M - larg(p, 10.5), y, p, 10.5, true);
+      y -= RIGA;
+    });
+    y -= 10;
+  });
+  // piè di pagina con numero
+  pagine.forEach((o, i) => { op = o; const t = `Pagina ${i + 1} di ${pagine.length}`; testo((W - larg(t, 8)) / 2, 24, t, 8, false, '0.45 0.5 0.56'); });
+  // assemblo il file PDF
+  const ogg = [], n0 = 5;
+  ogg[1] = '<< /Type /Catalog /Pages 2 0 R >>';
+  ogg[2] = `<< /Type /Pages /Count ${pagine.length} /Kids [${pagine.map((_, i) => (n0 + 2 * i) + ' 0 R').join(' ')}] >>`;
+  ogg[3] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>';
+  ogg[4] = '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>';
+  pagine.forEach((o, i) => {
+    const flusso = o.join('\n');
+    ogg[n0 + 2 * i] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${n0 + 2 * i + 1} 0 R >>`;
+    ogg[n0 + 2 * i + 1] = `<< /Length ${flusso.length} >>\nstream\n${flusso}\nendstream`;
+  });
+  let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const pos = [];
+  for (let i = 1; i < ogg.length; i++) { if (!ogg[i]) continue; pos[i] = out.length; out += `${i} 0 obj\n${ogg[i]}\nendobj\n`; }
+  const xref = out.length;
+  out += `xref\n0 ${ogg.length}\n0000000000 65535 f \n`;
+  for (let i = 1; i < ogg.length; i++) out += pos[i] != null ? String(pos[i]).padStart(10, '0') + ' 00000 n \n' : '0000000000 65535 f \n';
+  out += `trailer\n<< /Size ${ogg.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  const byte = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) byte[i] = out.charCodeAt(i) & 255;
+  const nomeFile = `Listino ${nome} ${oggi.replace(/\//g, '-')}.pdf`;
+  const blob = new Blob([byte], { type: 'application/pdf' });
+  // su iPhone il download diretto da app installata non funziona bene: uso "Condividi" (Salva su File, WhatsApp, Mail…)
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare) {
+    const f = new File([blob], nomeFile, { type: 'application/pdf' });
+    if (navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: nomeFile }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  }
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = nomeFile; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+  toast('PDF del listino ' + nome + ' scaricato');
+}
+
 function listiniSemplici(tasti) {
   S.sl = S.listino;
   const pr = D.prezzi[S.sl] || {}, usate = new Set(D.articoli.filter(a => pr[a.codice] != null).map(a => a.categoria));
