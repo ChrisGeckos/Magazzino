@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" id="vp" content="width=device-width, initial-scale=1">
+<meta name="viewport" id="vp" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Magazzino</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -85,8 +85,8 @@ header{position:sticky}
 .azr input{text-align:center;font-size:18px;padding:0;height:44px}
 .b.meno{background:#d32f2f;color:#fff;font-size:22px}
 .b.piu{background:#1a7f37;color:#fff;font-size:22px}
-body.semp{touch-action:manipulation}
-body.semp input,body.semp select{font-size:16px}
+body{touch-action:manipulation}
+input,select,textarea{font-size:16px}
 .pop{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:40;display:flex;align-items:flex-start;justify-content:center;padding:60px 12px 12px}
 .popc{background:var(--card);border-radius:14px;width:100%;max-width:520px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .poph{background:#f59e0b;color:#1d2125;font-weight:700;padding:12px 14px;font-size:16px}
@@ -344,6 +344,32 @@ async function salva(fn, args, msg, restaAperto) {
 function apri(html) { $('mbox').innerHTML = html; $('modal').style.display = 'flex'; $('mbox').scrollTop = 0; }
 function chiudi() { $('modal').style.display = 'none'; }
 $('modal').addEventListener('click', e => { if (e.target.id === 'modal') chiudi(); });
+/* ---------- TASTO INDIETRO DEL TELEFONO ----------
+ * Tengo sempre una voce "di guardia" nella cronologia: il tasto Indietro la consuma e qui decido cosa fare
+ * (chiudo il popup, poi la finestra, poi l'articolo aperto, poi torno alla scheda di prima).
+ * Se non c'è più niente da chiudere, lascio uscire dall'app. */
+const STORIA = [];
+function indietro() {
+  if ($('popup')) { chiudiPopup(); return true; }
+  if ($('modal').style.display === 'flex') { chiudi(); if (D) render(); return true; }
+  if (!D) return false;
+  const sem = vistaSemplice();
+  if (sem && S.aperto) { S.aperto = ''; render(); return true; }
+  while (STORIA.length) {
+    const p = STORIA.pop();
+    if (p.sem !== sem) continue;                 // schede dell'altra versione: le salto
+    if (sem) S.sv = p.v; else S.v = p.v;
+    render(); window.scrollTo(0, 0); return true;
+  }
+  return false;
+}
+const armaIndietro = () => { if (!(history.state && history.state.mag)) history.pushState({ mag: 1 }, ''); };
+window.addEventListener('popstate', () => { if (indietro()) history.pushState({ mag: 1 }, ''); else history.back(); });
+armaIndietro();
+// iPhone ignora user-scalable=no: blocco a mano il pizzico
+document.addEventListener('gesturestart', e => e.preventDefault());
+// Chrome ignora le voci aggiunte senza un tocco: le riarmo al primo tocco sullo schermo
+document.addEventListener('pointerdown', armaIndietro, true);
 // barra in basso: la costruisco in base al ruolo (completo: 5 schede, aiutante: 2)
 const SCHEDE = [['inizio', '🏠', 'Inizio'], ['magazzino', '📦', 'Magazzino'], ['ordini', '🚚', 'Ordini'], ['listini', '🏷️', 'Listini'], ['altro', '⚙️', 'Altro']];
 const SCHEDE_SEMPLICI = [['mag', '📦', 'Magazzino'], ['ord', '🚚', 'Ordini'], ['lis', '🏷️', 'Listini']];
@@ -354,7 +380,9 @@ function barra(semplice) {
 }
 $('nav').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (vistaSemplice()) S.sv = b.dataset.v; else S.v = b.dataset.v;
+  const sem = vistaSemplice(), ora = sem ? (S.sv || 'mag') : S.v;
+  if (b.dataset.v !== ora) { STORIA.push({ sem, v: ora }); if (STORIA.length > 30) STORIA.shift(); }
+  if (sem) S.sv = b.dataset.v; else S.v = b.dataset.v;
   render(); window.scrollTo(0, 0);
 });
 
@@ -380,7 +408,6 @@ function render() {
   $('bannerModo').style.display = prova ? '' : 'none';
   if (prova) $('bannerModo').innerHTML = '<span>👁️ Versione semplificata</span><button onclick="cambiaModo()">Torna alla completa</button>';
   barra(semplice);
-  $('vp').content = 'width=device-width, initial-scale=1' + (semplice ? ', maximum-scale=1, user-scalable=no' : '');
   document.body.classList.toggle('semp', semplice);
   if (semplice) return vSemplice();
   const dl = $('dlart'); if (dl) dl.remove();
