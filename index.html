@@ -36,6 +36,9 @@ input[type=checkbox]{width:auto}
 .b.s{background:var(--soft2);color:var(--c)}
 .b.d{background:var(--zerobg);color:var(--err)}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:var(--soft);margin:4px 4px 0 0}
+.pill.tocca{border:1px solid var(--bord);padding:5px 11px;font-size:13px;cursor:pointer}
+.pill.tocca b{font-size:15px}
+.ntocca{border:1px solid var(--bord);border-radius:8px;padding:3px 10px;cursor:pointer;display:inline-block;min-width:44px;text-align:center}
 .pill.low{background:var(--bassobg);color:var(--warn);font-weight:600}
 .pill.in{background:#e3f4e8;color:var(--ok)}
 .mut{color:var(--mut);font-size:13px}
@@ -121,6 +124,8 @@ tr.fatto td{opacity:.55}
 #modal h2{position:static;margin:18px 0 8px;padding:0;background:none}
 .b:disabled{opacity:.5;cursor:default}
 .kr{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:var(--card)}
+.divric{background:rgba(26,127,55,.14);color:var(--ok);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;padding:6px 10px;border-radius:8px;margin:14px 0 4px}
+tr.divric td{background:rgba(26,127,55,.14);color:var(--ok);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;padding:6px 10px}
 .kr.ok{background:rgba(26,127,55,.10);border-color:rgba(26,127,55,.35)}
 .krt{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--txt);font-size:15px;cursor:pointer}
 .krq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
@@ -439,7 +444,7 @@ function vediOrdine(n) {
     <div class="mut">Spedito · ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''}</div>
     ${fatto ? `<div class="mut" style="color:var(--ok);font-weight:700;margin-top:6px">✅ Controllo già inviato da ${esc(fatto.utente)}. Se lo rimandi, sostituisce quello di prima.</div>` : ''}
     <div class="row" style="margin-top:10px"><span class="grow mut" id="kConta"></span><button class="b s" onclick="ctlTutto(${js(n)}, true)">Spunta tutto</button></div>
-    ${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta), x = st[i] || {}; if (!resto) return ''; return `
+    <div id="kLista">${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta), x = st[i] || {}; if (!resto) return ''; return `
       <div class="kr" id="kr${i}">
         <label class="krt"><input type="checkbox" class="spunta kchk" id="kk${i}" ${x.ok ? 'checked' : ''} onchange="ctl(${js(n)}, ${i})">
           <span class="grow"><b>${esc(a ? nomeArt(a) : r.codice)}</b><span class="mut" style="display:block">Da ricevere: <b>${qf(resto)}</b> (ordinati ${qf(r.ordinata)})</span></span></label>
@@ -447,7 +452,7 @@ function vediOrdine(n) {
           <div><label>Mancanti</label><div class="kpm"><button class="b meno" onclick="kPasso(${js(n)}, ${i}, 'km', -1, ${resto})">−</button><input id="km${i}" inputmode="numeric" value="${x.m || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"><button class="b piu" onclick="kPasso(${js(n)}, ${i}, 'km', 1, ${resto})">+</button></div></div>
           <div><label>Rotti</label><div class="kpm"><button class="b meno" onclick="kPasso(${js(n)}, ${i}, 'kx', -1, ${resto})">−</button><input id="kx${i}" inputmode="numeric" value="${x.r || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"><button class="b piu" onclick="kPasso(${js(n)}, ${i}, 'kx', 1, ${resto})">+</button></div></div>
         </div>
-      </div>`; }).join('')}
+      </div>`; }).join('')}<div class="divric" style="display:none">✅ Ricevuto</div></div>
     <label>Nota per Christian (facoltativa)</label><textarea id="kNota" rows="2" oninput="ctl(${js(n)})">${esc(st.nota || '')}</textarea>
     <p class="mut" id="kRiep"></p>
     <button class="b" id="kOk" style="width:100%;background:var(--ok)" onclick="inviaControllo(${js(n)})">✅ Conferma controllo merce</button>
@@ -472,6 +477,7 @@ function ctlTutto(n, si) { document.querySelectorAll('.kchk').forEach(c => { c.c
 function ctlConta(n) {
   const tutte = [...document.querySelectorAll('.kchk')], fatte = tutte.filter(c => c.checked);
   tutte.forEach(c => c.closest('.kr').classList.toggle('ok', c.checked));
+  ordinaSpunte($('kLista'), 'div.kr');
   let m = 0, r = 0; tutte.forEach(c => { const i = c.id.slice(2); m += num($('km' + i).value); r += num($('kx' + i).value); });
   if ($('kConta')) $('kConta').textContent = `Controllati ${fatte.length} di ${tutte.length}`;
   if ($('kRiep')) $('kRiep').innerHTML = (fatte.length < tutte.length ? `<b style="color:var(--warn)">${tutte.length - fatte.length} articoli non ancora spuntati.</b> ` : '') +
@@ -600,11 +606,12 @@ async function salvaCorrezione(i, campo) {
   const a = D.articoli[i], v = num($('cx').value), prima = a[campo];
   if (!(v >= 0) || $('cx').value.trim() === '') return toast('Quantità non valida', true);
   chiudiPopup();
-  a[campo] = v; listaSemplice();
+  const ridisegna = () => vistaSemplice() ? listaSemplice() : ($('lista') ? lista() : render());
+  a[campo] = v; ridisegna();
   let esito;
   try { esito = await movimentoSicuro([campo === 'mag' ? 'Inventario' : 'Correggi in vendita', a.codice, v, '', ''], true); }
   catch (e) { a[campo] = prima; }
-  listaSemplice();
+  ridisegna();
   if (esito === 'ok') toast(`${campo === 'mag' ? 'Magazzino' : 'In vendita'} ${nomeArt(a)}: ${qf(v)}`);
 }
 
@@ -632,8 +639,8 @@ function lista() {
     <div class="card click" onclick="dettaglio(${js(a.codice)})"><div style="display:flex;gap:10px;align-items:flex-start">${foto(a)}<div style="flex:1;min-width:0">
       <div class="row"><b class="grow">${esc(nomeArt(a))}</b><span class="mut">${esc(a.codice)}</span></div>
       <div>
-        <span class="pill ${livello(a, 'mag') === 'zero' ? 'zero' : livello(a, 'mag') === 'basso' ? 'low' : ''}">Magazzino ${qf(a.mag)}</span>
-        <span class="pill ${livello(a, 'vend')}">In vendita ${qf(a.vend)}</span>
+        <span class="pill tocca ${livello(a, 'mag') === 'zero' ? 'zero' : livello(a, 'mag') === 'basso' ? 'low' : ''}" onclick="event.stopPropagation();correggi(${D.articoli.indexOf(a)},'mag')">Magazzino <b>${qf(a.mag)}</b></span>
+        <span class="pill tocca ${livello(a, 'vend')}" onclick="event.stopPropagation();correggi(${D.articoli.indexOf(a)},'vend')">In vendita <b>${qf(a.vend)}</b></span>
         ${a.arrivo ? `<span class="pill in">In arrivo ${qf(a.arrivo)}</span>` : ''}
       </div>
       <div class="mut" style="margin-top:6px">Costo ${a.costo ? eur(a.costo) : '<b style="color:var(--err)">mancante</b>'}${D.listini.map(l => { const p = prezzo(l.nome, a.codice).prezzo; return ` · ${esc(l.nome)} ${p != null ? eur(p) : '–'}`; }).join('')}</div>
@@ -646,9 +653,10 @@ function dettaglio(codice) {
     <div class="row"><h3 class="grow">${esc(nomeArt(a))}</h3><button class="b s" onclick="formArticolo(${js(a.codice)})">Modifica</button></div>
     <div class="mut">${esc(a.codice)} · ${esc(a.categoria)} · ${esc(a.um)}${a.unita > 1 ? ' × ' + qf(a.unita) : ''}</div>
     <h2>Quantità</h2>
+    <p class="mut" style="margin:0 0 6px">Tocca un numero per correggerlo.</p>
     <table>
-      <tr><td>In magazzino</td><td class="n"><b>${qf(a.mag)}</b> ${a.min && a.mag <= a.min ? '<span class="pill low">sotto scorta</span>' : ''}</td></tr>
-      <tr><td>Portati in vendita</td><td class="n">${qf(a.vend)}</td></tr>
+      <tr><td>In magazzino</td><td class="n"><b class="ntocca" onclick="chiudi();correggi(${D.articoli.indexOf(a)},'mag')">${qf(a.mag)}</b> ${a.min && a.mag <= a.min ? '<span class="pill low">sotto scorta</span>' : ''}</td></tr>
+      <tr><td>Portati in vendita</td><td class="n"><span class="ntocca" onclick="chiudi();correggi(${D.articoli.indexOf(a)},'vend')">${qf(a.vend)}</span></td></tr>
       <tr><td>Totale (magazzino + vendita)</td><td class="n"><b>${qf(a.mag + a.vend)}</b></td></tr>
       <tr><td>In arrivo da ordini</td><td class="n">${qf(a.arrivo)}</td></tr>
       <tr><td>Totale con ordini in arrivo</td><td class="n">${qf(a.mag + a.vend + a.arrivo)}</td></tr>
@@ -787,6 +795,7 @@ function dettOrdine(n) {
         <tr id="rr${i}" class="${aperto && !resto ? 'fatto' : ''}">${aperto ? `<td>${resto ? `<input type="checkbox" class="spunta" id="sp${i}" onchange="spunta(${js(o.numero)}, ${i}, this.checked)">` : '✅'}</td>` : ''}
         <td>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div>${(c => c && (c.mancanti || c.rotti) ? `<div style="color:var(--zero);font-size:12px;font-weight:700">⚠️ ${[c.mancanti ? 'mancano ' + qf(c.mancanti) : '', c.rotti ? qf(c.rotti) + ' rotti' : ''].filter(Boolean).join(' · ')}</div>` : '')(daCtl(r.codice))}</td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
         ${aperto ? `<td class="n">${resto ? `<input id="rq${i}" inputmode="decimal" value="${(c => c ? Math.max(0, resto - c.mancanti - c.rotti) : resto)(daCtl(r.codice))}">` : ''}</td>` : ''}</tr>`; }).join('')}
+      ${aperto ? `<tr class="divric" style="display:none"><td colspan="5">✅ Ricevuto</td></tr>` : ''}
     </table>` : '<p class="mut">Questo ordine non ha ancora articoli.</p>'}
     ${aperto && o.righe.length ? `
       <p class="mut">Spunta gli articoli man mano che li controlli (le spunte restano salvate su questo telefono anche se chiudi l'app). Correggi la quantità se ne è arrivata solo una parte: il resto rimane "in arrivo".</p>
@@ -811,6 +820,16 @@ function dettOrdine(n) {
     contaSpunte(o.numero, o.righe.length);
   }
 }
+// righe spuntate in fondo, sotto la striscia "Ricevuto" (le altre restano nell'ordine dell'ordine)
+function ordinaSpunte(box, sel) {
+  if (!box) return;
+  const div = box.querySelector('.divric'); if (!div) return;
+  const righe = [...box.querySelectorAll(sel)].sort((x, y) => +x.id.replace(/\D/g, '') - +y.id.replace(/\D/g, ''));
+  const fatta = el => el.classList.contains('fatto') || !!el.querySelector('.spunta:checked');
+  righe.filter(el => !fatta(el)).forEach(el => box.appendChild(el));
+  box.appendChild(div); div.style.display = righe.some(fatta) ? '' : 'none';
+  righe.filter(fatta).forEach(el => box.appendChild(el));
+}
 // spunte "controllato" durante l'arrivo della merce: salvate sul telefono, per ordine
 const spunte = n => { try { return JSON.parse(store.get('spunte_' + n) || '[]'); } catch (e) { return []; } };
 function spunta(n, i, si) {
@@ -826,6 +845,7 @@ function spuntaTutto(n, righe, si) {
 function contaSpunte(n) {
   const tot = document.querySelectorAll('.spunta').length, fatte = document.querySelectorAll('.spunta:checked').length;
   document.querySelectorAll('.spunta').forEach(c => c.closest('tr').classList.toggle('ok', c.checked));
+  const t = $('rr0'); if (t) ordinaSpunte(t.parentNode, 'tr[id^="rr"]');
   if ($('spConta')) $('spConta').textContent = `Controllati ${fatte} di ${tot}`;
   if ($('spReg')) {
     $('spReg').textContent = fatte ? (fatte === 1 ? 'Registra arrivo dell\'articolo spuntato' : `Registra arrivo dei ${fatte} articoli spuntati`) : 'Spunta gli articoli arrivati';
