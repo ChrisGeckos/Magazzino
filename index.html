@@ -58,6 +58,7 @@ h2.catR{color:var(--zero)}
 .num b{font-size:18px}
 .foto{width:48px;height:48px;flex:0 0 48px;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;background:var(--soft);border:1px solid var(--line)}
 .foto img{width:100%;height:100%;object-fit:cover;display:block}
+.foto.fp{width:40px;height:40px;flex:0 0 40px;font-size:22px;border-radius:8px}
 .num.zero{background:var(--zerobg);border-color:var(--zero)}.num.zero b{color:var(--zero)}
 .num.basso{background:var(--bassobg);border-color:var(--basso)}.num.basso b{color:var(--basso)}
 .pill.zero{background:var(--zerobg);color:var(--zero);font-weight:600}
@@ -473,7 +474,7 @@ function vediOrdine(n) {
     <div class="row" style="margin-top:10px"><span class="grow mut" id="kConta"></span><button class="b s" onclick="ctlTutto(${js(n)}, true)">Spunta tutto</button></div>
     <div id="kLista">${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta), x = st[i] || {}; if (!resto) return ''; return `
       <div class="kr" id="kr${i}">
-        <label class="krt"><input type="checkbox" class="spunta kchk" id="kk${i}" ${x.ok ? 'checked' : ''} onchange="ctl(${js(n)}, ${i})">
+        <label class="krt"><input type="checkbox" class="spunta kchk" id="kk${i}" ${x.ok ? 'checked' : ''} onchange="ctl(${js(n)}, ${i})">${a ? foto(a) : ''}
           <span class="grow"><b>${esc(a ? nomeArt(a) : r.codice)}</b><span class="mut" style="display:block">Da ricevere: <b>${qf(resto)}</b> (ordinati ${qf(r.ordinata)})</span></span></label>
         <div class="krq">
           <div><label>Mancanti</label><div class="kpm"><button class="b meno" onclick="kPasso(${js(n)}, ${i}, 'km', -1, ${resto})">−</button><input id="km${i}" inputmode="numeric" value="${x.m || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"><button class="b piu" onclick="kPasso(${js(n)}, ${i}, 'km', 1, ${resto})">+</button></div></div>
@@ -820,7 +821,7 @@ function dettOrdine(n) {
       <tr>${aperto ? '<th style="width:40px">✓</th>' : ''}<th>Articolo</th><th class="n">Ordinati</th><th class="n">Ricevuti</th>${aperto ? '<th class="n">Arrivati ora</th>' : ''}</tr>
       ${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta); return `
         <tr id="rr${i}" class="${aperto && !resto ? 'fatto' : ''}">${aperto ? `<td>${resto ? `<input type="checkbox" class="spunta" id="sp${i}" onchange="spunta(${js(o.numero)}, ${i}, this.checked)">` : '✅'}</td>` : ''}
-        <td>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div>${(c => c && (c.mancanti || c.rotti) ? `<div style="color:var(--zero);font-size:12px;font-weight:700">⚠️ ${[c.mancanti ? 'mancano ' + qf(c.mancanti) : '', c.rotti ? qf(c.rotti) + ' rotti' : ''].filter(Boolean).join(' · ')}</div>` : '')(daCtl(r.codice))}</td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
+        <td><div style="display:flex;gap:8px;align-items:flex-start">${a ? foto(a).replace('class="foto"', 'class="foto fp"') : ''}<div>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div></div></div>${(c => c && (c.mancanti || c.rotti) ? `<div style="color:var(--zero);font-size:12px;font-weight:700">⚠️ ${[c.mancanti ? 'mancano ' + qf(c.mancanti) : '', c.rotti ? qf(c.rotti) + ' rotti' : ''].filter(Boolean).join(' · ')}</div>` : '')(daCtl(r.codice))}</td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
         ${aperto ? `<td class="n">${resto ? `<input id="rq${i}" inputmode="decimal" value="${(c => c ? Math.max(0, resto - c.mancanti - c.rotti) : resto)(daCtl(r.codice))}">` : ''}</td>` : ''}</tr>`; }).join('')}
       ${aperto ? `<tr class="divric" style="display:none"><td colspan="5">✅ Ricevuto</td></tr>` : ''}
     </table>` : '<p class="mut">Questo ordine non ha ancora articoli.</p>'}
