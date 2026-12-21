@@ -115,6 +115,12 @@ tr.ok td{background:rgba(26,127,55,.12)}
 tr.fatto td{opacity:.55}
 #modal h2{position:static;margin:18px 0 8px;padding:0;background:none}
 .b:disabled{opacity:.5;cursor:default}
+.kr{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0;background:var(--card)}
+.kr.ok{background:rgba(26,127,55,.10);border-color:rgba(26,127,55,.35)}
+.krt{display:flex;gap:10px;align-items:flex-start;margin:0;color:var(--txt);font-size:15px;cursor:pointer}
+.krq{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.krq label{margin:0;font-size:12px}
+.krq input{text-align:center;font-size:16px}
 .stato{font-size:12px;font-weight:700;border-radius:99px;padding:2px 9px;white-space:nowrap}
 #busy{position:fixed;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,transparent,#fff,transparent);background-size:50% 100%;animation:b 1s linear infinite;display:none;z-index:30}
 @keyframes b{from{background-position:-50% 0}to{background-position:150% 0}}
@@ -365,6 +371,8 @@ function vInizio() {
     <div class="card"><h3>${n ? '⏳' : '✅'} Movimenti in attesa</h3>
       ${n ? `<div class="row"><span class="grow">${n} ${n === 1 ? 'movimento salvato' : 'movimenti salvati'} sul telefono, da inviare al foglio.</span><button class="b" onclick="svuotaCoda().then(render)">Invia ora</button></div>`
         : '<div class="mut">Nessuno: tutto è già nel foglio.</div>'}</div>
+    ${(D.controlli || []).length ? `<div class="card"><h3>📋 Controlli merce dell'aiutante</h3>
+      ${D.controlli.map(c => `<div class="rio click" onclick="S.v='ordini';render();dettOrdine(${js(c.numero)})"><div class="grow"><b>${esc(c.numero)}</b> · ${dataIt(String(c.data).slice(0, 10))}<div style="margin-top:3px">${riassuntoControllo(c)}</div></div><span class="mut">›</span></div>`).join('')}</div>` : ''}
     <div class="card"><h3>📝 Da riordinare</h3>
       ${rio.length ? rio.map((r, i) => `<div class="rio"><div class="grow"><b>${esc(r.articolo.replace(/ · [^·]*$/, ''))}</b>${r.qta !== '' ? ` <span class="pill">${qf(r.qta)} pz</span>` : ''}${r.note ? `<div class="mut">${esc(r.note)}</div>` : ''}</div>
         <button class="x" aria-label="Togli" onclick="togliRiordino(${i})">✕</button></div>`).join('') : '<div class="mut">La lista è vuota. Aggiungi qui sotto quello che vuoi ricordarti di ordinare.</div>'}
@@ -392,29 +400,63 @@ async function togliRiordino(i) {
 
 /* ---------- ORDINI IN ARRIVO per l'aiutante: solo da guardare, con le spunte per il controllo ---------- */
 function ordiniSemplici() {
-  const ord = (D.ordini || []).filter(o => o.stato !== 'Completato' && o.stato !== 'Annullato');
+  const ord = (D.ordini || []).filter(o => o.stato === 'Spedito');
   $('view').innerHTML = ord.length ? ord.map(o => {
-    const c = COLORE_STATO[o.stato] || ['var(--soft)', 'var(--txt)'], da = o.righe.reduce((t, r) => t + Math.max(0, r.ordinata - r.ricevuta), 0), sp = spunte(o.numero).length;
+    const da = o.righe.reduce((t, r) => t + Math.max(0, r.ordinata - r.ricevuta), 0), fatto = (D.controllati || []).find(c => c.numero === o.numero);
     return `<div class="card click" onclick="vediOrdine(${js(o.numero)})"><div class="row" style="flex-wrap:nowrap"><b class="grow">${esc(o.numero)} · ${esc(o.fornitore)}</b>
-      <span class="stato" style="background:${c[0]};color:${c[1]}">${esc(o.stato)}</span></div>
-      <div class="mut">${o.prevista ? 'Previsto il ' + dataIt(o.prevista) + ' · ' : ''}${o.righe.length} articoli · ${qf(da)} pz da ricevere${sp ? ` · <b style="color:var(--ok)">✓ ${sp} controllati</b>` : ''}</div></div>`;
-  }).join('') : '<div class="card mut">Nessun ordine in arrivo.</div>';
+      ${fatto ? '<span class="stato" style="background:rgba(26,127,55,.14);color:var(--ok)">✅ Controllo inviato</span>' : '<span class="stato" style="background:#dbe8fb;color:#1f5fbf">Spedito</span>'}</div>
+      <div class="mut">${o.prevista ? 'Previsto il ' + dataIt(o.prevista) + ' · ' : ''}${o.righe.length} articoli · ${qf(da)} pz da ricevere</div></div>`;
+  }).join('') : '<div class="card mut">Nessun ordine spedito in arrivo.</div>';
 }
+// stato del controllo sul telefono: { riga: { ok, m, r } } + nota
+const statoCtl = n => { try { return JSON.parse(store.get('ctrl_' + n) || '{}'); } catch (e) { return {}; } };
 function vediOrdine(n) {
   const o = D.ordini.find(x => x.numero === n); if (!o) return;
+  const st = statoCtl(n), fatto = (D.controllati || []).find(c => c.numero === n);
   apri(`<h3>${esc(o.numero)} · ${esc(o.fornitore)}</h3>
-    <div class="mut">${esc(o.stato)} · ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''}</div>
-    <div class="row" style="margin-top:10px"><span class="grow mut" id="spConta"></span>
-      <button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, true)">Spunta tutto</button><button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, false)">Togli</button></div>
-    <table style="margin-top:6px"><tr><th style="width:40px">✓</th><th>Articolo</th><th class="n">Ordinati</th><th class="n">Già arrivati</th><th class="n">Da ricevere</th></tr>
-    ${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta); return `
-      <tr class="${resto ? '' : 'fatto'}"><td>${resto ? `<input type="checkbox" class="spunta" id="sp${i}" onchange="spunta(${js(o.numero)}, ${i}, this.checked)">` : '✅'}</td>
-      <td>${esc(a ? nomeArt(a) : r.codice)}</td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td><td class="n"><b>${qf(resto)}</b></td></tr>`; }).join('')}
-    </table>
-    <p class="mut">Spunta gli articoli man mano che li controlli: le spunte restano su questo telefono. Le quantità le registra in magazzino Christian.</p>
-    <button class="b s" style="width:100%" onclick="chiudi();render()">Chiudi</button>`);
-  spunte(o.numero).forEach(i => { const c = $('sp' + i); if (c) c.checked = true; });
-  contaSpunte(o.numero);
+    <div class="mut">Spedito · ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''}</div>
+    ${fatto ? `<div class="mut" style="color:var(--ok);font-weight:700;margin-top:6px">✅ Controllo già inviato da ${esc(fatto.utente)}. Se lo rimandi, sostituisce quello di prima.</div>` : ''}
+    <div class="row" style="margin-top:10px"><span class="grow mut" id="kConta"></span><button class="b s" onclick="ctlTutto(${js(n)}, true)">Spunta tutto</button></div>
+    ${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta), x = st[i] || {}; if (!resto) return ''; return `
+      <div class="kr" id="kr${i}">
+        <label class="krt"><input type="checkbox" class="spunta kchk" id="kk${i}" ${x.ok ? 'checked' : ''} onchange="ctl(${js(n)}, ${i})">
+          <span class="grow"><b>${esc(a ? nomeArt(a) : r.codice)}</b><span class="mut" style="display:block">Da ricevere: <b>${qf(resto)}</b> (ordinati ${qf(r.ordinata)})</span></span></label>
+        <div class="krq"><label>Mancanti<input id="km${i}" inputmode="numeric" value="${x.m || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"></label>
+          <label>Rotti<input id="kx${i}" inputmode="numeric" value="${x.r || ''}" placeholder="0" oninput="ctl(${js(n)}, ${i})"></label></div>
+      </div>`; }).join('')}
+    <label>Nota per Christian (facoltativa)</label><textarea id="kNota" rows="2" oninput="ctl(${js(n)})">${esc(st.nota || '')}</textarea>
+    <p class="mut" id="kRiep"></p>
+    <button class="b" id="kOk" style="width:100%;background:var(--ok)" onclick="inviaControllo(${js(n)})">✅ Conferma controllo merce</button>
+    <button class="b s" style="width:100%;margin-top:8px" onclick="chiudi();render()">Chiudi</button>`);
+  ctlConta(n);
+}
+function ctl(n, i) {
+  const st = statoCtl(n);
+  if (i != null) {
+    const m = num($('km' + i).value), r = num($('kx' + i).value);
+    if ((m || r) && !$('kk' + i).checked) $('kk' + i).checked = true;   // se segno mancanti o rotti, l'articolo è controllato
+    st[i] = { ok: $('kk' + i).checked, m, r };
+  }
+  st.nota = $('kNota') ? $('kNota').value : st.nota;
+  store.set('ctrl_' + n, JSON.stringify(st)); ctlConta(n);
+}
+function ctlTutto(n, si) { document.querySelectorAll('.kchk').forEach(c => { c.checked = si; ctl(n, +c.id.slice(2)); }); }
+function ctlConta(n) {
+  const tutte = [...document.querySelectorAll('.kchk')], fatte = tutte.filter(c => c.checked);
+  tutte.forEach(c => c.closest('.kr').classList.toggle('ok', c.checked));
+  let m = 0, r = 0; tutte.forEach(c => { const i = c.id.slice(2); m += num($('km' + i).value); r += num($('kx' + i).value); });
+  if ($('kConta')) $('kConta').textContent = `Controllati ${fatte.length} di ${tutte.length}`;
+  if ($('kRiep')) $('kRiep').innerHTML = (fatte.length < tutte.length ? `<b style="color:var(--warn)">${tutte.length - fatte.length} articoli non ancora spuntati.</b> ` : '') +
+    (m || r ? `<b style="color:var(--zero)">Segnalati: ${[m ? m + ' mancanti' : '', r ? r + ' rotti' : ''].filter(Boolean).join(', ')}.</b>` : (fatte.length === tutte.length ? '<b style="color:var(--ok)">Tutto controllato, nessun problema.</b>' : ''));
+}
+async function inviaControllo(n) {
+  const o = D.ordini.find(x => x.numero === n), righe = [];
+  o.righe.forEach((r, i) => { if (!$('kk' + i)) return; righe.push({ riga: i, ok: $('kk' + i).checked, mancanti: num($('km' + i).value), rotti: num($('kx' + i).value) }); });
+  $('kOk').disabled = true;
+  try {
+    D = await call('confermaControllo', n, righe, $('kNota').value.trim());
+    salvaDati(); store.del('ctrl_' + n); chiudi(); render(); toast('Controllo inviato a Christian');
+  } catch (e) { $('kOk').disabled = false; }
 }
 
 /* ---------- SCHERMATA SEMPLICE (ruolo "Semplice") ---------- */
@@ -685,15 +727,28 @@ function vOrdini() {
         <div class="row"><b class="grow">${esc(o.numero)} · ${esc(o.fornitore)}</b><span class="pill ${o.stato === 'Parziale' ? 'low' : o.stato === 'In arrivo' ? 'in' : ''}">${esc(o.stato)}</span></div>
         <div class="mut">Ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''} · ${o.righe.length} articoli · ${eur(tot)}</div>
         <div class="mut">${o.righe.length ? `Ricevuti ${qf(ric)} su ${qf(ordQ)}` : '<b style="color:var(--warn)">Nessun articolo: aprilo per aggiungerli</b>'}</div>
+        ${controlloDi(o.numero) ? `<div style="margin-top:4px">${riassuntoControllo(controlloDi(o.numero))}</div>` : ''}
       </div>`;
     }).join('')}`;
+}
+// controllo merce fatto dall'aiutante (non ancora "visto")
+const controlloDi = n => (D.controlli || []).find(c => c.numero === n);
+function riassuntoControllo(c) {
+  const m = c.righe.reduce((t, r) => t + r.mancanti, 0), r = c.righe.reduce((t, x) => t + x.rotti, 0), non = c.righe.filter(x => !x.ok && !x.mancanti && !x.rotti).length;
+  const pb = [m ? `${qf(m)} mancanti` : '', r ? `${qf(r)} ${r === 1 ? 'rotto' : 'rotti'}` : '', non ? `${non} non controllati` : ''].filter(Boolean);
+  return pb.length ? `<span class="stato" style="background:var(--zerobg);color:var(--zero)">⚠️ Controllato da ${esc(c.utente)}: ${pb.join(', ')}</span>`
+    : `<span class="stato" style="background:rgba(26,127,55,.14);color:var(--ok)">✅ Controllato da ${esc(c.utente)}: tutto a posto</span>`;
 }
 function dettOrdine(n) {
   const o = D.ordini.find(x => x.numero === n);
   const aperto = o.stato !== 'Completato' && o.stato !== 'Annullato';
   const nessunoRicevuto = o.righe.every(r => !r.ricevuta);
+  const ctl = controlloDi(n), daCtl = cod => ctl ? ctl.righe.find(x => x.codice === cod) : null;
   apri(`
     <h3>${esc(o.numero)} · ${esc(o.fornitore)}</h3>
+    ${ctl ? `<div class="card" style="background:var(--soft);margin:8px 0">${riassuntoControllo(ctl)}
+      <div class="mut" style="margin-top:6px">Il ${dataIt(String(ctl.data).slice(0, 10))}. Le quantità "Arrivati ora" qui sotto tolgono già mancanti e rotti.${ctl.note ? '<br>Nota: ' + esc(ctl.note) : ''}</div>
+      <button class="b s" style="margin-top:8px" onclick="salva('controlloVisto',[${js(n)}],'Controllo segnato come visto')">Segna come visto</button></div>` : ''}
     <div class="mut">${esc(o.stato)} · ordinato il ${dataIt(o.data)}${o.prevista ? ' · previsto il ' + dataIt(o.prevista) : ''}${o.note ? ' · ' + esc(o.note) : ''}</div>
     ${o.righe.length ? `${aperto ? `<div class="row" style="margin-top:10px"><span class="grow mut" id="spConta"></span>
         <button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, true)">Spunta tutto</button><button class="b s" onclick="spuntaTutto(${js(o.numero)}, ${o.righe.length}, false)">Togli</button></div>` : ''}
@@ -701,8 +756,8 @@ function dettOrdine(n) {
       <tr>${aperto ? '<th style="width:40px">✓</th>' : ''}<th>Articolo</th><th class="n">Ordinati</th><th class="n">Ricevuti</th>${aperto ? '<th class="n">Arrivati ora</th>' : ''}</tr>
       ${o.righe.map((r, i) => { const a = art(r.codice), resto = Math.max(0, r.ordinata - r.ricevuta); return `
         <tr id="rr${i}" class="${aperto && !resto ? 'fatto' : ''}">${aperto ? `<td>${resto ? `<input type="checkbox" class="spunta" id="sp${i}" onchange="spunta(${js(o.numero)}, ${i}, this.checked)">` : '✅'}</td>` : ''}
-        <td>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div></td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
-        ${aperto ? `<td class="n">${resto ? `<input id="rq${i}" inputmode="decimal" value="${resto}">` : ''}</td>` : ''}</tr>`; }).join('')}
+        <td>${esc(a ? nomeArt(a) : r.codice)}<div class="mut">${esc(r.codice)}</div>${(c => c && (c.mancanti || c.rotti) ? `<div style="color:var(--zero);font-size:12px;font-weight:700">⚠️ ${[c.mancanti ? 'mancano ' + qf(c.mancanti) : '', c.rotti ? qf(c.rotti) + ' rotti' : ''].filter(Boolean).join(' · ')}</div>` : '')(daCtl(r.codice))}</td><td class="n">${qf(r.ordinata)}</td><td class="n">${qf(r.ricevuta)}</td>
+        ${aperto ? `<td class="n">${resto ? `<input id="rq${i}" inputmode="decimal" value="${(c => c ? Math.max(0, resto - c.mancanti - c.rotti) : resto)(daCtl(r.codice))}">` : ''}</td>` : ''}</tr>`; }).join('')}
     </table>` : '<p class="mut">Questo ordine non ha ancora articoli.</p>'}
     ${aperto && o.righe.length ? `
       <p class="mut">Spunta gli articoli man mano che li controlli (le spunte restano salvate su questo telefono anche se chiudi l'app). Correggi la quantità se ne è arrivata solo una parte: il resto rimane "in arrivo".</p>
@@ -719,7 +774,13 @@ function dettOrdine(n) {
         ${nessunoRicevuto ? `<button class="b d grow" onclick="statoOrdine(${js(o.numero)},'Annullato')">Annulla ordine</button>` : ''}
       </div>` : ''}
   `);
-  if (aperto) { rigaOrdine(); spunte(o.numero).forEach(i => { const c = $('sp' + i); if (c) c.checked = true; }); contaSpunte(o.numero, o.righe.length); }
+  if (aperto) {
+    rigaOrdine();
+    // se non ho ancora spuntato niente e l'aiutante ha controllato, parto dalle sue spunte
+    if (!spunte(o.numero).length && ctl) o.righe.forEach((r, i) => { const c = daCtl(r.codice), q = $('rq' + i); if (c && c.ok && q && num(q.value) > 0) $('sp' + i).checked = true; });
+    else spunte(o.numero).forEach(i => { const c = $('sp' + i); if (c) c.checked = true; });
+    contaSpunte(o.numero, o.righe.length);
+  }
 }
 // spunte "controllato" durante l'arrivo della merce: salvate sul telefono, per ordine
 const spunte = n => { try { return JSON.parse(store.get('spunte_' + n) || '[]'); } catch (e) { return []; } };
